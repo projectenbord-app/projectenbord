@@ -3,6 +3,7 @@ import { leesData, schrijfData } from './data';
 import type { Cache } from './github';
 import type { EigenStaat } from './eigenbeeld';
 import { legeVormStaat, type Kast, type VormStaat } from './beelden';
+import { legeVoorstelStaat, type VoorstelStaat } from './voorstellen';
 
 // Andere sites op hetzelfde adres delen deze opslag. Gebruik daarom altijd het voorvoegsel.
 const VOOR = 'projectenbord:';
@@ -14,6 +15,8 @@ const VORM = `${VOOR}vorm:1`;
 const EIGEN = `${VOOR}eigen:2`; // 2: filmpjes boven 1 MB
 try { localStorage.removeItem(`${VOOR}eigen:1`); } catch { /* geen opslag */ }
 
+const VOORSTELLEN = `${VOOR}voorstellen:1`;
+const PCBESTANDEN = `${VOOR}pc:1`;
 const GEDEELD = `${VOOR}gedeeld:1`;
 
 const lees = (k: string): string | null => {
@@ -31,6 +34,7 @@ export function bewaarToken(token: string, kast: Kast): void {
   localStorage.removeItem(CACHE);
   localStorage.removeItem(VORM);
   localStorage.removeItem(EIGEN);
+  localStorage.removeItem(VOORSTELLEN);
   void kast.wis().catch(() => undefined);
 }
 
@@ -44,6 +48,18 @@ export function leesVormStaat(): VormStaat {
 }
 export function bewaarVormStaat(s: VormStaat): void {
   try { localStorage.setItem(VORM, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
+}
+
+export function leesVoorstelStaat(): VoorstelStaat {
+  try {
+    const s = JSON.parse(lees(VOORSTELLEN) ?? 'null') as VoorstelStaat | null;
+    return s && typeof s.tekst === 'string' ? { tekst: s.tekst, etag: typeof s.etag === 'string' ? s.etag : null } : legeVoorstelStaat();
+  } catch {
+    return legeVoorstelStaat();
+  }
+}
+export function bewaarVoorstelStaat(s: VoorstelStaat): void {
+  try { localStorage.setItem(VOORSTELLEN, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
 }
 
 export function leesEigenStaat(): EigenStaat {
@@ -69,6 +85,19 @@ export function leesGedeeld(): string[] | null {
 }
 export function bewaarGedeeld(ids: string[]): void {
   try { localStorage.setItem(GEDEELD, JSON.stringify(ids)); } catch { /* niet erg: volgende keer opnieuw kiezen */ }
+}
+
+/** Projecten waarvan deze pc het bestand kan openen. */
+export function leesPcBestanden(): string[] {
+  try {
+    const l = JSON.parse(lees(PCBESTANDEN) ?? '[]') as unknown;
+    return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+export function bewaarPcBestanden(ids: string[]): void {
+  try { localStorage.setItem(PCBESTANDEN, JSON.stringify(ids)); } catch { /* dan alleen deze keer */ }
 }
 
 export function leesCache(): Cache | null {

@@ -254,3 +254,45 @@ legend { padding: 0; font-weight: 650; }
 .claude .knop { flex: 1 1 auto; background: var(--inkt); color: var(--grond); }
 .claude .knop:hover { background: color-mix(in srgb, var(--inkt) 82%, var(--grond)); }
 @media (prefers-color-scheme: dark) { dialog { border: 2px solid var(--lijn); } }
+/* Open app, GitHub en Sluiten passen naast elkaar op één rij. */
+.onder { width: 100%; }
+.onder { gap: 6px; }
+.onder > * { flex: 1 1 auto; padding: 0 4px; font-size: 15px; }
+
+/* Voorstel in een envelop */
+.post { display: grid; gap: 12px; justify-items: start; }
+.post .naast { width: 100%; }
+.post .naast > * { flex: 1 1 auto; }
+.post :is(h3, p):focus { outline: 0; }
+.vol { background: var(--inkt); color: var(--grond); }
+.vol:hover { background: color-mix(in srgb, var(--inkt) 82%, var(--grond)); }
+.envelop {
+  --b: 190px; --h: calc(var(--b) * 0.62);
+  position: relative; display: block; justify-self: center; width: var(--b); height: var(--h); min-height: 0; margin: 14px 0 4px; padding: 0; border: 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--vlak) 72%, #000); perspective: 700px;
+  filter: drop-shadow(0 8px 14px rgba(16, 16, 24, 0.28));
+}
+.envelop.klein { --b: 148px; }
+.envelop.groot { --b: 246px; }
+.envelop:hover:not(:disabled) { background: color-mix(in srgb, var(--vlak) 72%, #000); }
+.envelop span { position: absolute; }
+.envelop .brief { inset: 8% 7% 10%; border-radius: 6px; background: repeating-linear-gradient(#fff 0 13px, #d5d5de 13px 15px); }
+.envelop .voor { inset: 0; border-radius: 12px; background: color-mix(in srgb, var(--vlak) 90%, #fff); clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%); }
+.envelop .klep { inset: 0 0 auto; height: 64%; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--vlak) 88%, #000); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; }
+.envelop .zegel {
+  left: 50%; top: 60%; display: grid; place-items: center; width: calc(var(--b) * 0.23); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%;
+  background: var(--tekst); color: var(--vlak); font-size: calc(var(--b) * 0.14); font-weight: 800; line-height: 1;
+}
+.brief-open { display: grid; gap: 6px; width: 100%; padding: 20px; border-radius: 20px; background: var(--vlak); color: var(--tekst); }
+.brief-open h3 { font-size: 26px; line-height: 1.05; }
+.brief-open h4 { margin: 8px 0 0; font-size: 15px; font-weight: 800; }
+.brief-open .soort { font-size: 15px; font-weight: 650; }
+@media (prefers-reduced-motion: no-preference) {
+  .envelop { transition: transform 0.2s; }
+  .envelop:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg); }
+  .gaat-open .klep { transform: rotateX(178deg); transition: transform 0.35s ease-in; }
+  .gaat-open .zegel { scale: 0.4; opacity: 0; transition: scale 0.2s, opacity 0.2s; }
+  .gaat-open .brief { transform: translateY(-46%); transition: transform 0.4s 0.32s ease-out; }
+  .brief-open { animation: brief 0.25s ease-out; }
+}
+@keyframes brief { from { opacity: 0; transform: translateY(14px); } }

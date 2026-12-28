@@ -32,6 +32,35 @@ Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
 Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
 
+## Voorstel in een envelop
+
+Tik op de details van een project. Ligt er een envelop, dan zie je alleen of het voorstel klein, middel of groot is. Openen laat zien wat het idee is, waarom het past en wat het oplevert. **Verder in Claude Code** opent een nieuwe sessie met de opdracht al ingevuld. Bij **Niets voor mij** komt het idee niet terug.
+
+Er is hooguit één nieuwe envelop per week per project, op maandag. Laat je hem liggen, dan komt er niets bij. Ben je met een voorstel bezig, zet het dan op **Klaar** als het af is. Zijn alle voorstellen op, dan staat er een knop die Claude Code nieuwe laat schrijven.
+
+De voorstellen staan in `voorstellen.json` in `projectenbord-data`. Je ziet ze alleen als bewerken aanstaat. Zonder dat bestand zijn er geen enveloppen.
+
+```json
+{
+  "versie": 1,
+  "projecten": {
+    "repo:naam-van-repository": [
+      { "id": "eigen-kenmerk", "grootte": "klein", "titel": "…", "idee": "…", "waarom": "…", "oplevert": "…" }
+    ]
+  }
+}
+```
+
+## Een bestand openen op je pc
+
+Heeft een project geen online app, dan kan een klik op het bord het bestand op je Windows-pc openen, zoals een Excel-werkmap. Op je telefoon opent de klik gewoon de details.
+
+1. Maak een tekstbestand met per regel een project en een bestand, bijvoorbeeld `repo:kasboek=C:\Mijn map\kasboek.xlsm`. Bewaar het op je pc, niet in deze repository.
+2. Start `pc/koppel.ps1 -Lijst <jouw tekstbestand>` in PowerShell. Beheerrechten zijn niet nodig.
+3. Zet de tekst die je dan krijgt (`#pc=…`) één keer achter het adres van je bord. De browser vraagt bij de eerste klik of Projectenbord mag worden geopend.
+
+Het bord kent alleen de naam van het project. Waar het bestand staat, weet alleen je pc, en die opent niets anders dan wat in je lijst staat. Weghalen gaat met `pc/koppel.ps1 -Weg`.
+
 ## Je bord delen
 
 Kies **Delen** naast **Instellingen**, vink aan wat je wilt laten zien en verstuur de link. Wie hem opent, ziet de titel, namen, kleuren en plaatjes en kan de apps openen, zonder token. Status, volgende stap en waarop je wacht gaan niet mee.

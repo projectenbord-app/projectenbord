@@ -5,13 +5,15 @@ import { eigenSleutel, filmSleutel, haalEigenBeelden, isActueel } from './lib/ei
 import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
-import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { DATA_REPO, eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
+import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarPcBestanden, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVoorstelStaat, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesPcBestanden, leesSchrijftoken, leesStaat, leesToken, leesVoorstelStaat, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { bestandLink, leesPcLink } from './lib/pcbestand';
 import { houdBij } from './ui/bijwerken';
 import { bijIngedrukt } from './ui/ingedrukt';
 import { houdSchermAan } from './ui/scherm';
-import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
+import { voorbeeldData, voorbeeldRepos, voorbeeldVoorstellen, voorbeeldVorm } from './lib/voorbeeld';
 import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
+import { envelopVoor, haalVoorstellen, leesVoorstellen, legeVoorstelStaat, voorstelSleutel, type Voorstellen } from './lib/voorstellen';
 import { openBeheer, openEigenProject, openIdee, vraagConflicten } from './ui/beheer';
 import { focusOp, openDetails, tekenBord, type Acties, type Vlak } from './ui/bord';
 import { gedeeldeVlakken, openDelen, type Deelbaar } from './ui/delen';
@@ -56,9 +58,13 @@ let vormStaat = leesVormStaat();
 let vorm: Vormgeving = leesVormgeving(vormStaat.tekst ?? '') ?? legeVormgeving();
 let vormMelding: string | null = vormStaat.tekst ? null : 'De vormgeving is nog niet opgehaald.';
 let vormBezig = -1;
+let voorstelStaat = leesVoorstelStaat();
+let voorstellen: Voorstellen | null = leesVoorstellen(voorstelStaat.tekst ?? '');
+let voorstelBezig = -1;
 let eigenStaat = leesEigenStaat();
 let eigenMelding: string | null = null;
 let eigenBezig = -1;
+let pcBestanden = leesPcBestanden();
 let proefBeelden = false;
 /** Menu en bijwerktijd staan pas in beeld als je de titel 3 seconden ingedrukt houdt, tot je dat nog eens doet of de app opnieuw opent. */
 let bediening = false;
@@ -125,6 +131,18 @@ const acties = (): Acties => ({
   kies: (p, keuze) => wijzig((d) => { d.keuzes[p.id] = { keuze, op: vandaag() }; }),
   herstel: (p) => wijzig((d) => { d.keuzes[p.id] = { keuze: 'doorgaan', op: vandaag() }; }),
   bewerk: (p) => { const d = leesData(); if (d) openEigenProject(dialoog, d, p.id, wijzig); },
+  envelop: (p) => {
+    const eigenaar = inVoorbeeld() ? 'voorbeeld' : eigenaarUitCache(cache);
+    return {
+      kan: acties().opslaan === 'ja',
+      dataRepo: eigenaar && `${eigenaar}/${DATA_REPO}`,
+      nu: () => {
+        const v = inVoorbeeld() ? voorbeeldVoorstellen() : voorstellen, d = leesData();
+        return v && d && envelopVoor(p.id, v.get(p.id) ?? [], d.keuzes, vandaag());
+      },
+      zet: (v, keuze) => wijzig((d) => { d.keuzes[voorstelSleutel(p.id, v.id)] = { keuze, op: vandaag() }; }),
+    };
+  },
 });
 
 function tijdstip(ms: number): string {
@@ -151,7 +169,8 @@ function metVorm(projecten: Project[]): Vlak[] {
   return projecten.map((p) => {
     const { naam, beeld, ...stijl } = v.projecten.get(p.id) ?? {};
     const repo = eigenaar && p.id.startsWith('repo:') ? `${eigenaar}/${p.id.slice(5)}` : null;
-    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: (repo && eigenAdressen.van(eigenSleutel(repo))) || a.van(beeld), film: repo ? eigenAdressen.met(filmSleutel(repo)) : null };
+    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: (repo && eigenAdressen.van(eigenSleutel(repo))) || a.van(beeld), film: repo ? eigenAdressen.met(filmSleutel(repo)) : null,
+      bestand: !inVoorbeeld() && pcBestanden.includes(p.id) ? bestandLink(p.id) : null };
   });
 }
 
@@ -183,6 +202,22 @@ async function verversVorm(): Promise<void> {
     if (mijn === ronde) vormMelding = uitleg(e, 'De vormgeving ophalen is niet gelukt.');
   } finally {
     if (vormBezig === mijn) vormBezig = -1;
+  }
+}
+
+/** Mislukt dit, dan blijven de voorstellen van de vorige keer staan. */
+async function verversVoorstellen(): Promise<void> {
+  const mijn = ronde, eigenaar = eigenaarUitCache(cache), t = schrijftoken ?? token;
+  if (!eigenaar || !t || voorstelBezig === mijn) return;
+  voorstelBezig = mijn;
+  try {
+    const s = await haalVoorstellen({ token: t, wat: schrijftoken ? 'schrijftoken' : 'leestoken', eigenaar, oud: voorstelStaat });
+    if (mijn !== ronde) return;
+    voorstelStaat = s;
+    bewaarVoorstelStaat(s);
+    voorstellen = leesVoorstellen(s.tekst ?? '');
+  } catch { /* de volgende keer opnieuw */ } finally {
+    if (voorstelBezig === mijn) voorstelBezig = -1;
   }
 }
 
@@ -297,6 +332,7 @@ async function ververs(): Promise<void> {
     bewaarCache(nieuw);
     void verversVorm();
     void verversEigen();
+    void verversVoorstellen();
     await zorgVoorOpslag()?.ververs();
     if (mijn !== ronde) return;
     haalFout = null;
@@ -321,6 +357,8 @@ function opnieuw(): void {
   vorm = legeVormgeving();
   vormMelding = 'De vormgeving is nog niet opgehaald.';
   adressen.zet(new Map());
+  voorstelStaat = legeVoorstelStaat();
+  voorstellen = null;
   eigenStaat = {};
   eigenMelding = null;
   eigenAdressen.zet(new Map());
@@ -415,6 +453,18 @@ document.addEventListener('visibilitychange', () => {
   teken(); // de dag kan zijn veranderd
 });
 
+/** Van pc/koppel.ps1: onthoudt van welke projecten deze pc het bestand kan openen. */
+function volgPcLink(): void {
+  const ids = leesPcLink(location.hash);
+  if (!ids) return;
+  history.replaceState(null, '', location.pathname);
+  bewaarPcBestanden(pcBestanden = ids);
+  teken();
+  info = ids.length ? 'Gekoppeld. Een tik op een project zonder app opent nu het bestand op deze pc.' : 'Bestanden op deze pc zijn ontkoppeld.';
+  tekenMelding();
+}
+window.addEventListener('hashchange', volgPcLink);
+
 /** Snelkoppeling van het app-icoon: meteen een idee invoeren. */
 function volgSnelkoppeling(): void {
   if (location.hash !== '#nieuw-idee') return;
@@ -426,6 +476,7 @@ window.addEventListener('hashchange', volgSnelkoppeling);
 teken();
 zorgVoorProefbeelden();
 volgSnelkoppeling();
+volgPcLink();
 volgBeweging();
 // Offline of nog niet ververst: alvast de bewaarde beelden tonen.
 if (!inDeel()) houdSchermAan();

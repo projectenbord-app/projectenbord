@@ -6,6 +6,10 @@ export const VAKKEN = ['projecten', 'verborgen', 'groepen', 'keuzes'] as const;
 export type VakNaam = (typeof VAKKEN)[number];
 export type Data = { versie: 1 } & Record<VakNaam, Vak>;
 
+/** Bij een voorstel telt de verste stap, dus daar hoeft niemand over te kiezen. */
+const STAPPEN = ['geopend', 'bezig', 'niets', 'klaar'];
+const stap = (x: Item) => STAPPEN.indexOf(String(x['keuze']));
+
 export const legeData = (): Data => ({ versie: 1, projecten: {}, verborgen: {}, groepen: {}, keuzes: {} });
 export const kopie = (d: Data): Data => structuredClone(d);
 
@@ -66,6 +70,7 @@ export function voegSamen(basis: Data, onze: Data, hunne: Data, antwoorden: Reco
       let r: Item | undefined;
       // Een keuze en haar datum horen bij elkaar, dus die gaat altijd als geheel.
       if (vak === 'keuzes' && o && h && o['keuze'] === h['keuze']) r = String(o['op']) > String(h['op']) ? o : h;
+      else if (item.startsWith('voorstel:') && o && h && !gelijk(o, b) && !gelijk(h, b)) r = stap(o) > stap(h) ? o : h;
       else if (vak !== 'keuzes' && o && h) {
         r = {};
         for (const veld of new Set([...Object.keys(o), ...Object.keys(h)])) {

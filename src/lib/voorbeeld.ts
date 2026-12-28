@@ -2,6 +2,7 @@ import type { RepoGegevens } from './bord';
 import { legeData, type Data } from './data';
 import { lokaleDatum } from './datum';
 import { leesVormgeving, type Vormgeving } from './vormgeving';
+import { leesVoorstellen, type Voorstellen } from './voorstellen';
 
 /** Volledig verzonnen projecten; datums schuiven mee met vandaag. */
 export function voorbeeldRepos(nu = new Date()): RepoGegevens[] {
@@ -36,9 +37,27 @@ export function voorbeeldData(nu = new Date()): Data {
   d.projecten['eigen:kasboek'] = { naam: 'Kasboek', omschrijving: 'Excel-werkmap voor het buurtfeest.', status: 'bezig', laatstGewerkt: dag(-8), resultaat: 'Alle bonnen staan erin.', volgendeStap: 'Totalen per week controleren.' };
   d.projecten['eigen:egel'] = { naam: 'Egelteller', omschrijving: 'Bijhouden welke egel ’s nachts langskomt.', status: 'idee', laatstGewerkt: dag(-3) };
   d.groepen['groep:quiz'] = { naam: 'Quiz', repos: ['quizavond', 'spellenkast'] };
+  d.keuzes['voorstel:repo:buurtbieb:wachtrij'] = { keuze: 'bezig', op: dag(-9) };
+  d.keuzes['voorstel:repo:zonnewijzer:zomertijd'] = { keuze: 'niets', op: dag(0) };
   d.keuzes['repo:koorrooster'] = { keuze: 'stoppen', op: dag(-10) };
   return d;
 }
+
+let voorstellen: Voorstellen | null = null;
+export const voorbeeldVoorstellen = (): Voorstellen => (voorstellen ??= leesVoorstellen(JSON.stringify({
+  versie: 1,
+  projecten: {
+    'repo:moestuinplanner': [
+      { id: 'buren', grootte: 'groot', titel: 'Goede buren', idee: 'Zet je twee planten naast elkaar in het plan, dan zie je meteen of ze elkaar helpen of juist in de weg zitten.', waarom: 'De planner weet al wat er in elk vak staat, dus hij kan de vakken ernaast vergelijken.', oplevert: 'Een waarschuwing bij slechte buren en een tip voor een betere plek.' },
+      { id: 'vorst', grootte: 'klein', titel: 'Vorstwaarschuwing', idee: 'Een regel bovenaan als er nachtvorst komt.', waarom: 'De zaaikalender kent de kwetsbare planten al.', oplevert: 'Je dekt ze op tijd af.' },
+    ],
+    'repo:buurtbieb': [{ id: 'wachtrij', grootte: 'middel', titel: 'Wachtrij voor een boek', idee: 'Is een boek uitgeleend, dan kun je je naam erachter zetten. Bij het inleveren staat er wie de volgende is.', waarom: 'Uitlenen en inleveren gaan al met de streepjescode, dus het moment is bekend.', oplevert: 'Geen briefjes meer op de kast.' }],
+    'repo:zonnewijzer': [
+      { id: 'zomertijd', grootte: 'klein', titel: 'Tweede ring voor de zomertijd', idee: 'Een extra ring met cijfers.', waarom: 'De plaat heeft er nog ruimte voor.', oplevert: 'De juiste tijd in elk seizoen.' },
+      { id: 'spreuk', grootte: 'klein', titel: 'Spreuk op de rand', idee: 'Een korte tekst rondom.', waarom: 'Het graveren begint toch nog.', oplevert: 'Een eigen wijzer.' },
+    ],
+  },
+}))!);
 
 let vorm: Vormgeving | null = null;
 /** Loopt door dezelfde controle als een echt bestand. De beelden maakt voorbeeldbeeld.ts. */

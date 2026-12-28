@@ -6,6 +6,7 @@ import { verdeel, type Breedte } from '../lib/verdeling';
 import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { laatLeven } from './beweging';
 import { el, knop } from './dom';
+import { maakEnvelop, type EnvelopActies } from './envelop';
 
 export interface Acties {
   /** nee: alleen-lezen. uit: nu even niet, bijvoorbeeld offline. */
@@ -13,9 +14,12 @@ export interface Acties {
   kies(p: Project, keuze: 'doorgaan' | 'pauzeren' | 'stoppen'): void;
   herstel(p: Project): void;
   bewerk(p: Project): void;
+  envelop(p: Project): EnvelopActies;
 }
 /** Een project met de vormgeving die erbij hoort. `beeld` is een blob-adres. */
 export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null; film?: { url: string; soort: string } | null;
+  /** Link die op deze pc het bestand van het project opent. */
+  bestand?: string | null;
   /** Gedeeld bord: alleen kijken en apps openen, zonder status of details. */
   kijk?: true }
 
@@ -82,9 +86,9 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
   const { vandaag, acties } = o;
   const idee = p.status === 'idee';
   const aftel = plek === 'eerste' && p.deadline ? aftellen(p.deadline, vandaag) : null;
-  const url = liveApp(p);
+  const live = liveApp(p), url = live ?? p.bestand;
   const open = !url && p.kijk ? null : url
-    ? el('a', { class: 'naar', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${p.naam}, app openen` }, p.naam)
+    ? el('a', { class: 'naar', href: url, ...(live ? { target: '_blank', rel: 'noopener noreferrer' } : {}), 'aria-label': `${p.naam}, ${live ? 'app' : 'bestand'} openen` }, p.naam)
     : knop('', () => o.details(p), 'naar dek'); // los over het vlak: tekst in een knop loopt niet netjes om
   if (!url) open?.setAttribute('aria-label', `${p.naam}, details openen`);
   const meer = p.kijk ? null : knop('', () => o.details(p), 'meer');
@@ -176,6 +180,12 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
     p.soort === 'eigen' && actie(a, 'Bewerken', p, () => a.bewerk(p)),
   ];
+  const post = a.opslaan === 'nee' || p.keuze === 'stoppen' ? null : maakEnvelop(p, vandaag, a.envelop(p));
+  if (post) {
+    const k = kleurenVoor(p.id, p.stijl);
+    post.style.setProperty('--vlak', k.achtergrond);
+    post.style.setProperty('--tekst', k.tekst);
+  }
   dialoog.replaceChildren(el('div', { class: 'stapel' },
     el('h2', { id: 'dialoog-titel' }, p.naam),
     p.omschrijving && el('p', {}, p.omschrijving),
@@ -191,8 +201,9 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
       el('h3', {}, 'Oppakken in Claude Code'),
       el('div', { class: 'naast' }, naarClaude('Volgende stap', claude.stap), naarClaude('Wacht op', claude.wacht)),
       el('p', { class: 'hint' }, 'De prompt staat klaar. Je verstuurt hem zelf.')),
-    [...links, ...knoppen].some(Boolean) && el('div', { class: 'naast' }, ...links, ...knoppen),
-    knop('Sluiten', sluit)));
+    post,
+    knoppen.some(Boolean) && el('div', { class: 'naast' }, ...knoppen),
+    el('div', { class: 'naast onder' }, p.bestand && el('a', { class: 'knop', href: p.bestand }, 'Open bestand'), ...links, knop('Sluiten', sluit))));
   if (!dialoog.open) dialoog.showModal();
   dialoog.scrollTop = 0;
 }
