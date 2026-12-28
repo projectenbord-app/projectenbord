@@ -1,10 +1,11 @@
 import { maakProjecten, type Project } from './lib/bord';
 import { Beeldadressen, haalVormgeving, indexedDbKast, legeVormStaat } from './lib/beelden';
+import { eigenSleutel, haalEigenBeelden, isEigenSleutel } from './lib/eigenbeeld';
 import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
-import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
+import { bewaarCache, bewaarEigenStaat, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesEigenStaat, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
 import { houdBij } from './ui/bijwerken';
 import { houdSchermAan } from './ui/scherm';
 import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
@@ -44,11 +45,15 @@ let opslagVan: string | null = null;
 let proefData: Data | null = null;
 const kast = indexedDbKast();
 const adressen = new Beeldadressen();
+const eigenAdressen = new Beeldadressen();
 const proefAdressen = new Beeldadressen();
 let vormStaat = leesVormStaat();
 let vorm: Vormgeving = leesVormgeving(vormStaat.tekst ?? '') ?? legeVormgeving();
 let vormMelding: string | null = vormStaat.tekst ? null : 'De vormgeving is nog niet opgehaald.';
 let vormBezig = -1;
+let eigenStaat = leesEigenStaat();
+let eigenMelding: string | null = null;
+let eigenBezig = -1;
 let proefBeelden = false;
 /** Van welk project de details open staan, om de focus daar terug te zetten. */
 let detailVan: string | null = null;
@@ -132,9 +137,10 @@ function tekenMelding(): void {
 function metVorm(projecten: Project[]): Vlak[] {
   const v = inVoorbeeld() ? voorbeeldVorm() : vorm;
   const a = inVoorbeeld() ? proefAdressen : adressen;
+  const eigenaar = inVoorbeeld() ? null : eigenaarUitCache(cache);
   return projecten.map((p) => {
     const { naam, beeld, ...stijl } = v.projecten.get(p.id) ?? {};
-    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: a.van(beeld) };
+    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: (eigenaar && p.id.startsWith('repo:') ? eigenAdressen.van(eigenSleutel(`${eigenaar}/${p.id.slice(5)}`)) : null) ?? a.van(beeld) };
   });
 }
 
@@ -166,6 +172,27 @@ async function verversVorm(): Promise<void> {
     if (mijn === ronde) vormMelding = uitleg(e, 'De vormgeving ophalen is niet gelukt.');
   } finally {
     if (vormBezig === mijn) vormBezig = -1;
+  }
+}
+
+/** Beelden uit de projecten zelf. Alleen het leestoken kan daarbij. */
+async function verversEigen(): Promise<void> {
+  const mijn = ronde;
+  if (!token || eigenBezig === mijn) return;
+  eigenBezig = mijn;
+  try {
+    const u = await haalEigenBeelden({ token, repos: rijenUitCache(cache), oud: eigenStaat, kast, geldig: () => mijn === ronde });
+    if (mijn !== ronde) return;
+    eigenStaat = u.staat;
+    bewaarEigenStaat(eigenStaat);
+    eigenMelding = u.melding;
+    eigenAdressen.zet(u.beelden);
+    teken();
+    eigenAdressen.ruimOp();
+  } catch (e) {
+    if (mijn === ronde) eigenMelding = uitleg(e, 'De beelden uit je projecten ophalen is niet gelukt.');
+  } finally {
+    if (eigenBezig === mijn) eigenBezig = -1;
   }
 }
 
@@ -217,6 +244,7 @@ async function ververs(): Promise<void> {
     cache = nieuw;
     bewaarCache(nieuw);
     void verversVorm();
+    void verversEigen();
     await zorgVoorOpslag()?.ververs();
     if (mijn !== ronde) return;
     haalFout = null;
@@ -241,6 +269,9 @@ function opnieuw(): void {
   vorm = legeVormgeving();
   vormMelding = 'De vormgeving is nog niet opgehaald.';
   adressen.zet(new Map());
+  eigenStaat = {};
+  eigenMelding = null;
+  eigenAdressen.zet(new Map());
   info = haalFout = opslagFout = null;
   if (inVoorbeeld()) history.replaceState(null, '', location.pathname);
 }
@@ -272,6 +303,7 @@ function vergeet(): void {
   info = 'De tokens en de opgeslagen gegevens zijn van dit apparaat gewist.';
   teken();
   adressen.ruimOp();
+  eigenAdressen.ruimOp();
   void gewist.then((goed) => {
     if (goed) return;
     info = 'De tokens zijn gewist, maar de opgeslagen beelden niet. Wis de sitegegevens in je browser.';
@@ -285,7 +317,7 @@ vernieuwKnop.addEventListener('click', () => {
 });
 id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog, {
   leestoken: token !== null, schrijftoken: schrijftoken !== null, wachtend: !!opslag?.staat.wachtend,
-  vormgeving: vormMelding, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
+  vormgeving: [vormMelding, eigenMelding].filter(Boolean).join(' ') || null, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
 }));
 const eigenProject = () => { const d = leesData(); if (d) openEigenProject(dialoog, d, null, wijzig); };
 ideeKnop.addEventListener('click', () => openIdee(dialoog, wijzig, eigenProject));
@@ -336,6 +368,7 @@ houdSchermAan();
 void kast.alles().then((alles) => {
   if (ronde !== 0 || !alles.size) return;
   adressen.vul(new Map([...alles].filter(([naam, b]) => vormStaat.lijst[naam]?.sha === b.sha)));
+  eigenAdressen.vul(new Map([...alles].filter(([s, b]) => isEigenSleutel(s) && eigenStaat[s.slice(eigenSleutel('').length)]?.sha === b.sha)));
   teken();
 }).catch(() => undefined);
 void ververs();

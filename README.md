@@ -87,6 +87,8 @@ Zonder instellingen krijgt elk project een vaste kleur en een grote letter. Zelf
 
 3. Kies **Vernieuwen** op het bord. Klopt er iets niet, dan staat dat bij **Instellingen → Vormgeving**.
 
+**Beeld uit het project zelf.** Staat er een `bord.webp` in de hoofdmap van een project, dan gebruikt het bord die in plaats van het beeld hierboven. Na elke push naar dat project kijkt het bord of het beeld nieuw is. Dezelfde eisen gelden: hoogstens 500 kB en geen namen, wachtwoorden of patiëntgegevens. Is het project openbaar, dan is het beeld dat ook. Kleuren, naam en `vorm` komen nog steeds uit `vormgeving.json`; zonder `vorm` volgt die uit de verhouding van het beeld.
+
 - De sleutel is `repo:` met de naam van de repository. Voor een eigen project of groep staat de sleutel (`eigen:…` of `groep:…`) in `projects.json`.
 - `vorm` is `telefoon`, `venster`, `icoon`, `vullend` of `streepjes`. Bij `streepjes` is geen beeld nodig.
 - Alles behalve `versie` mag weg. Kleuren hebben de vorm `#rrggbb`. Is de tekst slecht leesbaar op de achtergrond, dan kiest het bord zelf zwart of wit.

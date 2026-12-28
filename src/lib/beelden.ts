@@ -114,7 +114,7 @@ export async function haalVormgeving(o: {
     }
   };
   await Promise.all(Array.from({ length: 4 }, werker));
-  if (geldig()) for (const naam of kast.keys()) if (!nodig.has(naam)) await o.kast.weg(naam).catch(() => undefined);
+  if (geldig()) for (const naam of kast.keys()) if (isBeeldnaam(naam) && !nodig.has(naam)) await o.kast.weg(naam).catch(() => undefined);
 
   const punten = [
     vorm.overgeslagen > 0 && `${vorm.overgeslagen} ${vorm.overgeslagen === 1 ? 'waarde' : 'waarden'} in vormgeving.json ${vorm.overgeslagen === 1 ? 'klopt' : 'kloppen'} niet en ${vorm.overgeslagen === 1 ? 'is' : 'zijn'} overgeslagen.`,

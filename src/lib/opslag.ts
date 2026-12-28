@@ -1,6 +1,7 @@
 import type { Staat } from './dataopslag';
 import { leesData, schrijfData } from './data';
 import type { Cache } from './github';
+import type { EigenStaat } from './eigenbeeld';
 import { legeVormStaat, type Kast, type VormStaat } from './beelden';
 
 // Andere sites op hetzelfde adres delen deze opslag. Gebruik daarom altijd het voorvoegsel.
@@ -10,6 +11,7 @@ const SCHRIJFTOKEN = `${VOOR}schrijftoken`;
 const DATA = `${VOOR}data:1:`;
 const CACHE = `${VOOR}cache:1`;
 const VORM = `${VOOR}vorm:1`;
+const EIGEN = `${VOOR}eigen:1`;
 
 const lees = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -25,6 +27,7 @@ export function bewaarToken(token: string, kast: Kast): void {
   localStorage.setItem(LEESTOKEN, token);
   localStorage.removeItem(CACHE);
   localStorage.removeItem(VORM);
+  localStorage.removeItem(EIGEN);
   void kast.wis().catch(() => undefined);
 }
 
@@ -38,6 +41,18 @@ export function leesVormStaat(): VormStaat {
 }
 export function bewaarVormStaat(s: VormStaat): void {
   try { localStorage.setItem(VORM, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
+}
+
+export function leesEigenStaat(): EigenStaat {
+  try {
+    const s = JSON.parse(lees(EIGEN) ?? 'null') as EigenStaat | null;
+    return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
+  } catch {
+    return {};
+  }
+}
+export function bewaarEigenStaat(s: EigenStaat): void {
+  try { localStorage.setItem(EIGEN, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
 }
 
 export function leesCache(): Cache | null {

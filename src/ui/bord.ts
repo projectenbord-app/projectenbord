@@ -52,6 +52,9 @@ export function aftellen(deadline: string, vandaag: string): { groot: string; te
   return n > 0 ? { groot: String(n), tekst: `${dag} tot de deadline`, woord: false } : { groot: String(-n), tekst: `${dag} te laat`, woord: false };
 }
 
+/** Zonder gekozen vorm volgt die uit de verhouding van het beeld. */
+export const vormVoor = (breedte: number, hoogte: number): Vorm => (hoogte > breedte * 1.25 ? 'telefoon' : breedte > hoogte * 1.15 ? 'venster' : 'icoon');
+
 function maakBeeld(p: Vlak): HTMLElement {
   const letter = () => el('span', { class: 'letter', 'aria-hidden': 'true' }, [...p.naam.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? '');
   const doos = el('div', { class: 'beeld' });
@@ -60,6 +63,7 @@ function maakBeeld(p: Vlak): HTMLElement {
   else if (p.beeld) {
     const img = el('img', { src: p.beeld, alt: p.stijl.alt ?? '', decoding: 'sync', draggable: 'false' });
     const lijst = el('span', { class: `lijst ${vorm}` }, img);
+    if (!p.stijl.vorm) img.addEventListener('load', () => { lijst.className = `lijst ${vormVoor(img.naturalWidth, img.naturalHeight)}`; }, { once: true });
     img.addEventListener('error', () => { doos.closest('.vlak')?.classList.remove('is-vullend'); lijst.replaceWith(letter()); }, { once: true });
     doos.append(lijst);
   } else doos.append(letter());

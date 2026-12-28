@@ -120,6 +120,8 @@ export async function haalAlles(token: string, oud: Cache | null, haal: Haal = (
 
 export const eigenaarUitCache = (c: Cache | null): string | null => c?.paginas[0]?.rijen[0]?.naam.split('/')[0] ?? null;
 
+export const rijenUitCache = (c: Cache | null): { naam: string; pushedAt: string }[] => c?.paginas.flatMap((p) => p.rijen) ?? [];
+
 export const reposUitCache = (c: Cache): RepoGegevens[] =>
   c.paginas.flatMap((p) => p.rijen).map((r) => {
     const s = c.statussen[r.naam];
