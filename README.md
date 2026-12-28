@@ -56,7 +56,39 @@ Zonder schrijftoken is het bord alleen-lezen. Voor ideeën, eigen projecten, gro
 2. Maak op dezelfde manier een fine-grained token, met bij **Only select repositories** alleen `projectenbord-data` en **Contents** op **Read and write**.
 3. Vul het in bij **Instellingen → Schrijftoken**.
 
-Wil je deze gegevens ook zien op een apparaat zonder schrijftoken, geef het leestoken daar dan ook toegang tot `projectenbord-data`.
+Wil je deze gegevens, en de kleuren en beelden, ook zien op een apparaat zonder schrijftoken? Geef het leestoken daar dan ook toegang tot `projectenbord-data`.
+
+## Een project een kleur en beeld geven
+
+Zonder instellingen krijgt elk project een vaste kleur en een grote letter. Zelf kiezen doe je in de **privé**repository `projectenbord-data`, nooit in deze publieke repository.
+
+1. Zet het beeld in de map `beelden/`: png, jpg of webp, hoogstens 500 kB. Gebruik in de naam alleen letters, cijfers, `-` en `_`. Goede breedtes zijn 640 px voor een telefoon, 1200 px voor een venster of vullend beeld en 320 px voor een icoon. Controleer dat er geen namen, wachtwoorden of patiëntgegevens op staan.
+2. Voeg het project toe aan `vormgeving.json` in de hoofdmap:
+
+```json
+{
+  "versie": 1,
+  "titel": "Mijn showroom",
+  "projecten": {
+    "repo:voorbeeld": {
+      "naam": "Voorbeeld",
+      "achtergrond": "#14005f",
+      "tekst": "#ffffff",
+      "accent": "#28c1e0",
+      "beeld": "voorbeeld.webp",
+      "vorm": "telefoon",
+      "alt": "Startscherm van Voorbeeld"
+    }
+  }
+}
+```
+
+3. Kies **Vernieuwen** op het bord. Klopt er iets niet, dan staat dat bij **Instellingen → Vormgeving**.
+
+- De sleutel is `repo:` met de naam van de repository. Voor een eigen project of groep staat de sleutel (`eigen:…` of `groep:…`) in `projects.json`.
+- `vorm` is `telefoon`, `venster`, `icoon`, `vullend` of `streepjes`. Bij `streepjes` is geen beeld nodig.
+- Alles behalve `versie` mag weg. Kleuren hebben de vorm `#rrggbb`. Is de tekst slecht leesbaar op de achtergrond, dan kiest het bord zelf zwart of wit.
+- `accent` kleurt het grote aantal dagen tot de deadline.
 
 ## Tokens beheren
 
@@ -82,7 +114,8 @@ Wacht op: niets
 
 ## Hoe het bord kiest
 
-- **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt.
+- **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt. Daarna volgen Ook bezig, Status ontbreekt, Pauze, Ideeën en Klaar.
+- Tik op een vlak om de live app te openen, of de details als die er niet is. De knop met drie puntjes opent altijd de details.
 - Na 30 dagen zonder werk vraagt het bord bij `bezig`: doorgaan, pauzeren of stoppen? Pauzeren en stoppen gaan voor op `STATUS.md`, totdat `laatst_gewerkt` later is dan de dag van je keuze. Doorgaan verbergt de vraag 30 dagen.
 - In een groep telt de actiefste status. De tekst komt uit de laatst bewerkte repository met die status.
 - Wijzigen twee apparaten iets verschillends, dan voegt het bord dat samen. Is hetzelfde veld gewijzigd, dan kies jij.
@@ -96,4 +129,5 @@ Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nod
 - De tokens staan alleen in de browseropslag en gaan alleen naar `api.github.com`.
 - De build heeft een strikte Content Security Policy zonder externe bronnen.
 - Sites op hetzelfde adres (zoals alle GitHub Pages-sites van één account) delen browseropslag. Publiceer het bord daarom op een eigen adres.
-- Zet nooit projectnamen, tokens of persoonlijke gegevens in deze repository.
+- Inhoud van `vormgeving.json` en de beelden wordt gecontroleerd voordat het bord die gebruikt. Beelden staan in IndexedDB; **Vergeet dit apparaat** wist ze ook.
+- Zet nooit projectnamen, beelden, tokens of persoonlijke gegevens in deze repository.

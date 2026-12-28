@@ -1,6 +1,7 @@
 import type { RepoGegevens } from './bord';
 import { legeData, type Data } from './data';
 import { lokaleDatum } from './datum';
+import { leesVormgeving, type Vormgeving } from './vormgeving';
 
 /** Volledig verzonnen projecten; datums schuiven mee met vandaag. */
 export function voorbeeldRepos(nu = new Date()): RepoGegevens[] {
@@ -15,8 +16,9 @@ export function voorbeeldRepos(nu = new Date()): RepoGegevens[] {
     r('moestuinplanner', 'bezig', -2, 'Zaaikalender toont nu ook de kas.', 'De oogstlijst per week laten optellen.', 'niets', 9, true),
     r('buurtbieb', 'bezig', 0, 'Uitlenen werkt met een streepjescode.', 'Herinnering sturen als een boek te laat is.', 'Akkoord van de buurtvereniging', 41, true),
     r('fietsroutes', 'bezig', -1, 'Routes zijn te bewaren als GPX.', 'Hoogteprofiel onder de kaart tekenen.'),
-    r('receptenschrift', 'bezig', -6, 'Alle oude recepten zijn overgetypt.', 'Zoeken op ingrediënt toevoegen.', 'niets', undefined, true),
+    r('receptenschrift', 'bezig', -6, 'Alle oude recepten zijn overgetypt.', 'Zoeken op ingrediënt toevoegen, ook als iemand een deel van het woord verkeerd schrijft, en de gevonden recepten daarna op bereidingstijd en seizoen kunnen sorteren.', 'niets', undefined, true),
     r('weerstation', 'bezig', -12, 'De regenmeter geeft weer waarden door.', 'Nog bepalen', 'Nieuwe sensor'),
+    r('zonnewijzer', 'bezig', -4, 'De plaat is gezaagd.', 'Cijfers erin graveren.', 'niets', -3),
     { naam: 'schuurproject', url: 'https://example.com/code', pushedAt: `${dag(-20)}T12:00:00Z`, statusTekst: null },
     r('kettingkast', 'bezig', -37, 'Het 3D-model past om de ketting.', 'Eerste exemplaar printen.'),
     r('stamboom', 'pauze', -48, 'Vier generaties staan erin.', 'Foto’s van oma inscannen.'),
@@ -37,3 +39,20 @@ export function voorbeeldData(nu = new Date()): Data {
   d.keuzes['repo:koorrooster'] = { keuze: 'stoppen', op: dag(-10) };
   return d;
 }
+
+let vorm: Vormgeving | null = null;
+/** Loopt door dezelfde controle als een echt bestand. De beelden maakt voorbeeldbeeld.ts. */
+export const voorbeeldVorm = (): Vormgeving => (vorm ??= leesVormgeving(JSON.stringify({
+  versie: 1,
+  titel: 'Voorbeeld showroom',
+  projecten: {
+    'repo:zonnewijzer': { naam: 'Zonnewijzer', achtergrond: '#17324d', tekst: '#ffffff', accent: '#ffc857', beeld: 'telefoon.png', vorm: 'telefoon', alt: 'Verzonnen scherm met een lijst' },
+    'repo:moestuinplanner': { naam: 'Moestuinplanner', achtergrond: '#cdeaa0', tekst: '#1f3a0a', beeld: 'telefoon.png', vorm: 'telefoon', alt: 'Verzonnen scherm met een lijst' },
+    'repo:buurtbieb': { naam: 'Buurtbibliotheek uitleenadministratie', achtergrond: '#ff8f6b', tekst: '#301005', beeld: 'icoon.png', vorm: 'icoon', alt: 'Verzonnen icoon' },
+    'repo:fietsroutes': { naam: 'Fietsroutes', achtergrond: '#0f3b46', tekst: '#ffffff', beeld: 'landschap.png', vorm: 'vullend', alt: 'Getekend heuvellandschap' },
+    'repo:receptenschrift': { naam: 'Receptenschrift', achtergrond: '#4d2a7a', tekst: '#ffffff', beeld: 'venster.png', vorm: 'venster', alt: 'Verzonnen venster met een tabel' },
+    'eigen:kasboek': { achtergrond: '#ffd84d', tekst: '#2b2300', vorm: 'streepjes' },
+    'repo:stamboom': { naam: 'Stamboom', achtergrond: '#dfe7d8', tekst: '#22331b', beeld: 'venster.png', vorm: 'venster', alt: 'Verzonnen venster met een tabel' },
+    'repo:verhuislijst': { naam: 'Verhuislijst', achtergrond: '#9fd8e8', tekst: '#06303c', beeld: 'telefoon.png', vorm: 'telefoon', alt: 'Verzonnen scherm met een lijst' },
+  },
+}))!);

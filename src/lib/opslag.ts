@@ -1,6 +1,7 @@
 import type { Staat } from './dataopslag';
 import { leesData, schrijfData } from './data';
 import type { Cache } from './github';
+import { legeVormStaat, type Kast, type VormStaat } from './beelden';
 
 // Andere sites op hetzelfde adres delen deze opslag. Gebruik daarom altijd het voorvoegsel.
 const VOOR = 'projectenbord:';
@@ -8,6 +9,7 @@ const LEESTOKEN = `${VOOR}leestoken`;
 const SCHRIJFTOKEN = `${VOOR}schrijftoken`;
 const DATA = `${VOOR}data:1:`;
 const CACHE = `${VOOR}cache:1`;
+const VORM = `${VOOR}vorm:1`;
 
 const lees = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -18,10 +20,24 @@ export const leesToken = () => lees(LEESTOKEN);
 export const leesSchrijftoken = () => lees(SCHRIJFTOKEN);
 export const bewaarSchrijftoken = (t: string) => localStorage.setItem(SCHRIJFTOKEN, t);
 
-/** Een ander token kan een ander account zijn, dus de cache gaat mee weg. */
-export function bewaarToken(token: string): void {
+/** Een ander token kan een ander account zijn, dus de cache, vormgeving en beelden gaan mee weg. */
+export function bewaarToken(token: string, kast: Kast): void {
   localStorage.setItem(LEESTOKEN, token);
   localStorage.removeItem(CACHE);
+  localStorage.removeItem(VORM);
+  void kast.wis().catch(() => undefined);
+}
+
+export function leesVormStaat(): VormStaat {
+  try {
+    const s = JSON.parse(lees(VORM) ?? 'null') as VormStaat | null;
+    return s && typeof s.lijst === 'object' && s.lijst ? { ...legeVormStaat(), ...s } : legeVormStaat();
+  } catch {
+    return legeVormStaat();
+  }
+}
+export function bewaarVormStaat(s: VormStaat): void {
+  try { localStorage.setItem(VORM, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
 }
 
 export function leesCache(): Cache | null {
@@ -63,8 +79,10 @@ export function bewaarStaat(eigenaar: string, s: Staat): boolean {
   }
 }
 
-export function vergeetApparaat(): void {
+/** false als de beelden niet gewist konden worden. */
+export async function vergeetApparaat(kast: Kast): Promise<boolean> {
   for (const k of Object.keys(localStorage)) if (k.startsWith(VOOR)) localStorage.removeItem(k);
+  return kast.wis().then(() => true, () => false);
 }
 
 /** null als het goed is, anders wat er mis is. */

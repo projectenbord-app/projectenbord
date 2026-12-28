@@ -1,13 +1,16 @@
 import { maakProjecten, type Project } from './lib/bord';
+import { Beeldadressen, haalVormgeving, indexedDbKast, legeVormStaat } from './lib/beelden';
 import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarSchrijftoken, bewaarStaat, bewaarToken, leesCache, leesSchrijftoken, leesStaat, leesToken, vergeetApparaat } from './lib/opslag';
-import { voorbeeldData, voorbeeldRepos } from './lib/voorbeeld';
+import { bewaarCache, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
+import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
 import { openBeheer, openEigenProject, openIdee, vraagConflicten } from './ui/beheer';
-import { tekenBord, type Acties } from './ui/bord';
+import { focusOp, openDetails, tekenBord, type Acties, type Vlak } from './ui/bord';
 import { openInstellingen, tekenWelkom } from './ui/instellingen';
+import { maakVoorbeeldbeelden } from './ui/voorbeeldbeeld';
 
 const id = <T extends HTMLElement>(naam: string) => document.getElementById(naam) as T;
 const bord = id('bord');
@@ -18,6 +21,8 @@ const zoekveld = id<HTMLInputElement>('zoek');
 const dialoog = id<HTMLDialogElement>('dialoog');
 const ideeKnop = id<HTMLButtonElement>('nieuw-idee');
 const beheerKnop = id<HTMLButtonElement>('beheren');
+const menuKnop = id<HTMLButtonElement>('menu');
+const gereedschap = id('gereedschap');
 
 const VERS = 5 * 60_000;
 const VOORBEELD = '#voorbeeld';
@@ -35,6 +40,16 @@ let ronde = 0;
 let opslag: Dataopslag | null = null;
 let opslagVan: string | null = null;
 let proefData: Data | null = null;
+const kast = indexedDbKast();
+const adressen = new Beeldadressen();
+const proefAdressen = new Beeldadressen();
+let vormStaat = leesVormStaat();
+let vorm: Vormgeving = leesVormgeving(vormStaat.tekst ?? '') ?? legeVormgeving();
+let vormMelding: string | null = vormStaat.tekst ? null : 'De vormgeving is nog niet opgehaald.';
+let vormBezig = -1;
+let proefBeelden = false;
+/** Van welk project de details open staan, om de focus daar terug te zetten. */
+let detailVan: string | null = null;
 
 const inVoorbeeld = () => location.hash === VOORBEELD;
 const proef = () => (proefData ??= voorbeeldData());
@@ -111,6 +126,55 @@ function tekenMelding(): void {
   melding.hidden = !tekst;
 }
 
+/** Geeft elk project zijn naam, kleuren en beeld. */
+function metVorm(projecten: Project[]): Vlak[] {
+  const v = inVoorbeeld() ? voorbeeldVorm() : vorm;
+  const a = inVoorbeeld() ? proefAdressen : adressen;
+  return projecten.map((p) => {
+    const { naam, beeld, ...stijl } = v.projecten.get(p.id) ?? {};
+    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: a.van(beeld) };
+  });
+}
+
+function toonDetails(p: Vlak): void {
+  detailVan = p.id;
+  openDetails(dialoog, p, vandaag(), acties());
+}
+// Is het bord intussen opnieuw getekend, dan bestaat de knop waar de focus vandaan kwam niet meer.
+dialoog.addEventListener('close', () => {
+  if (detailVan && (document.activeElement === document.body || !document.activeElement)) focusOp(bord, detailVan, null);
+  detailVan = null;
+});
+
+async function verversVorm(): Promise<void> {
+  const mijn = ronde, eigenaar = eigenaarUitCache(cache), t = schrijftoken ?? token;
+  if (!eigenaar || !t || vormBezig === mijn) return;
+  vormBezig = mijn;
+  try {
+    const u = await haalVormgeving({ token: t, wat: schrijftoken ? 'schrijftoken' : 'leestoken', eigenaar, oud: vormStaat, kast, geldig: () => mijn === ronde });
+    if (mijn !== ronde) return;
+    vormStaat = u.staat;
+    bewaarVormStaat(vormStaat);
+    vorm = leesVormgeving(vormStaat.tekst ?? '') ?? legeVormgeving();
+    vormMelding = u.melding;
+    adressen.zet(u.beelden);
+    teken();
+    adressen.ruimOp();
+  } catch (e) {
+    if (mijn === ronde) vormMelding = uitleg(e, 'De vormgeving ophalen is niet gelukt.');
+  } finally {
+    if (vormBezig === mijn) vormBezig = -1;
+  }
+}
+
+function tekenKop(): void {
+  const titel = (inVoorbeeld() ? voorbeeldVorm() : vorm).titel ?? 'Projectenbord';
+  const h1 = id('titel');
+  if (h1.textContent !== titel) h1.textContent = titel;
+  const open = menuKnop.getAttribute('aria-expanded') === 'true';
+  menuKnop.textContent = open ? 'Menu sluiten' : zoekveld.value.trim() ? 'Menu, zoeken staat aan' : 'Menu';
+}
+
 function teken(): void {
   const voorbeeld = inVoorbeeld();
   const repos = voorbeeld ? voorbeeldRepos() : cache ? reposUitCache(cache) : null;
@@ -118,15 +182,16 @@ function teken(): void {
   const projecten: Project[] | null = repos && data ? maakProjecten(repos, data, vandaag()) : null;
   const a = acties();
   id('zoekvak').hidden = !projecten;
-  id('schrijfacties').hidden = a.opslaan === 'nee';
+  ideeKnop.hidden = beheerKnop.hidden = a.opslaan === 'nee';
   ideeKnop.disabled = beheerKnop.disabled = a.opslaan === 'uit';
   vernieuwKnop.hidden = !voorbeeld && !token;
   vernieuwKnop.disabled = bezig && !voorbeeld;
   vernieuwKnop.textContent = voorbeeld ? 'Voorbeeld sluiten' : bezig ? 'Bezig…' : 'Vernieuwen';
   bijgewerkt.textContent = voorbeeld ? 'Verzonnen voorbeelden' : slaatOp ? 'Opslaan…' : opslag?.staat.wachtend ? 'Nog niet opgeslagen'
     : cache ? `Bijgewerkt ${tijdstip(cache.opgehaaldOp)}` : '';
+  tekenKop();
   tekenMelding();
-  if (projecten?.length) tekenBord(bord, projecten, zoekveld.value, vandaag(), a);
+  if (projecten?.length) tekenBord({ doel: bord, vlakken: metVorm(projecten), zoek: zoekveld.value, vandaag: vandaag(), acties: a, details: toonDetails });
   else if (!token) { if (!bord.querySelector('.welkom')) tekenWelkom(bord, nieuwToken, () => { location.hash = VOORBEELD; }); }
   else {
     const p = document.createElement('p');
@@ -149,6 +214,7 @@ async function ververs(): Promise<void> {
     if (mijn !== ronde) return;
     cache = nieuw;
     bewaarCache(nieuw);
+    void verversVorm();
     await zorgVoorOpslag()?.ververs();
     if (mijn !== ronde) return;
     haalFout = null;
@@ -169,12 +235,16 @@ function opnieuw(): void {
   limietTot = 0;
   cache = null;
   opslag = null;
+  vormStaat = legeVormStaat();
+  vorm = legeVormgeving();
+  vormMelding = 'De vormgeving is nog niet opgehaald.';
+  adressen.zet(new Map());
   info = haalFout = opslagFout = null;
   if (inVoorbeeld()) history.replaceState(null, '', location.pathname);
 }
 
 function nieuwToken(t: string): void {
-  bewaarToken(t);
+  bewaarToken(t, kast);
   void navigator.storage?.persist?.().catch(() => false);
   token = t;
   opnieuw();
@@ -193,12 +263,18 @@ async function nieuwSchrijftoken(t: string): Promise<void> {
 }
 
 function vergeet(): void {
-  vergeetApparaat();
+  const gewist = vergeetApparaat(kast);
   token = schrijftoken = null;
   zoekveld.value = '';
   opnieuw();
   info = 'De tokens en de opgeslagen gegevens zijn van dit apparaat gewist.';
   teken();
+  adressen.ruimOp();
+  void gewist.then((goed) => {
+    if (goed) return;
+    info = 'De tokens zijn gewist, maar de opgeslagen beelden niet. Wis de sitegegevens in je browser.';
+    teken();
+  });
 }
 
 vernieuwKnop.addEventListener('click', () => {
@@ -207,7 +283,7 @@ vernieuwKnop.addEventListener('click', () => {
 });
 id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog, {
   leestoken: token !== null, schrijftoken: schrijftoken !== null, wachtend: !!opslag?.staat.wachtend,
-  bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
+  vormgeving: vormMelding, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
 }));
 const eigenProject = () => { const d = leesData(); if (d) openEigenProject(dialoog, d, null, wijzig); };
 ideeKnop.addEventListener('click', () => openIdee(dialoog, wijzig, eigenProject));
@@ -216,6 +292,18 @@ beheerKnop.addEventListener('click', () => {
   openBeheer(dialoog, repos.map((r) => r.naam), () => leesData()!, wijzig);
 });
 zoekveld.addEventListener('input', teken);
+menuKnop.addEventListener('click', () => {
+  const open = menuKnop.getAttribute('aria-expanded') !== 'true';
+  menuKnop.setAttribute('aria-expanded', String(open));
+  gereedschap.classList.toggle('open', open);
+  tekenKop();
+});
+function zorgVoorProefbeelden(): void {
+  if (!inVoorbeeld() || proefBeelden) return;
+  proefBeelden = true;
+  void maakVoorbeeldbeelden().then((b) => { proefAdressen.zet(b); teken(); });
+}
+window.addEventListener('hashchange', zorgVoorProefbeelden);
 window.addEventListener('hashchange', () => { info = null; proefData = null; bord.replaceChildren(); teken(); void ververs(); });
 window.addEventListener('online', () => { teken(); void ververs(); });
 window.addEventListener('offline', teken);
@@ -234,7 +322,14 @@ function volgSnelkoppeling(): void {
 window.addEventListener('hashchange', volgSnelkoppeling);
 
 teken();
+zorgVoorProefbeelden();
 volgSnelkoppeling();
+// Offline of nog niet ververst: alvast de bewaarde beelden tonen.
+void kast.alles().then((alles) => {
+  if (ronde !== 0 || !alles.size) return;
+  adressen.vul(new Map([...alles].filter(([naam, b]) => vormStaat.lijst[naam]?.sha === b.sha)));
+  teken();
+}).catch(() => undefined);
 void ververs();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => undefined); // zonder werkt het bord ook, alleen niet offline

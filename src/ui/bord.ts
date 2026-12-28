@@ -1,6 +1,8 @@
-import { maakBord, past, type Project } from '../lib/bord';
-import { geleden, leesbaar, resterend } from '../lib/datum';
+import { MAX_NU, maakBord, past, type Project } from '../lib/bord';
+import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
+import { verdeel, type Breedte } from '../lib/verdeling';
+import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { el, knop } from './dom';
 
 export interface Acties {
@@ -10,127 +12,170 @@ export interface Acties {
   herstel(p: Project): void;
   bewerk(p: Project): void;
 }
-let acties: Acties;
+/** Een project met de vormgeving die erbij hoort. `beeld` is een blob-adres. */
+export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null }
 
-function actie(tekst: string, naam: string, bijKlik: () => void) {
+const hoofdletter = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function actie(a: Acties, tekst: string, p: Project, bijKlik: () => void) {
   const b = knop(tekst, bijKlik);
-  b.disabled = acties.opslaan === 'uit';
-  b.setAttribute('aria-label', `${tekst}: ${naam}`);
+  b.disabled = a.opslaan === 'uit';
+  b.setAttribute('aria-label', `${tekst}: ${p.naam}`);
   return b;
 }
+const vraagKnoppen = (p: Project, a: Acties, na: () => void = () => undefined) => (['doorgaan', 'pauzeren', 'stoppen'] as const)
+  .map((k) => actie(a, hoofdletter(k), p, () => { a.kies(p, k); na(); }));
 
-function link(tekst: string, naam: string, adres: string) {
-  const url = veiligeUrl(adres);
-  return url === null ? null : el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${tekst}: ${naam}` }, tekst);
+const liveApp = (p: Project) => { const l = p.links.find((x) => x.tekst.startsWith('Open')); return l ? veiligeUrl(l.url) : null; };
+const foutKop = (p: Project) => (p.soort === 'eigen' ? 'Kies een status' : p.status ? 'STATUS.md klopt niet helemaal' : 'Status ontbreekt');
+
+/** Hoogstens twee korte regels onder de naam. */
+export function regels(p: Project, vandaag: string, deadlineApart = false): string[] {
+  const n = dagenTussen(p.laatstGewerkt, vandaag);
+  const klacht = p.problemen.length > 0 && foutKop(p);
+  const eerste = p.status === 'klaar' ? (p.keuze === 'stoppen' ? 'Gestopt' : 'Klaar')
+    : p.status === 'pauze' ? (n <= 0 ? 'Vandaag nog aan gewerkt' : `${n} ${n === 1 ? 'dag' : 'dagen'} stil`)
+    : p.status === 'idee' ? p.omschrijving ?? (heeftInhoud(p.volgendeStap) ? p.volgendeStap : 'Nog uit te werken')
+    : p.status === null ? foutKop(p)
+    : heeftInhoud(p.volgendeStap) ? p.volgendeStap : hoofdletter(geleden(p.laatstGewerkt, vandaag));
+  const deadline = p.status === 'bezig' && p.deadline && !deadlineApart
+    && (p.deadline === vandaag ? 'Deadline vandaag' : p.deadline > vandaag && dagenTussen(vandaag, p.deadline) === 1 ? 'Deadline morgen' : hoofdletter(resterend(p.deadline, vandaag)));
+  const tweede = [p.status !== null && klacht, deadline, p.status === 'bezig' && heeftInhoud(p.wachtOp) && `Wacht op: ${p.wachtOp}`].filter((x) => !!x);
+  return [eerste, ...(tweede.length ? [tweede.join('. ')] : [])];
 }
 
-function stap(p: Project) {
-  return heeftInhoud(p.volgendeStap)
-    ? el('p', { class: 'stap' }, p.volgendeStap)
-    : p.status !== 'klaar' && !p.omschrijving && el('p', { class: 'stap leeg' }, 'Volgende stap nog bepalen');
+/** Het grote getal op het eerste vlak. */
+export function aftellen(deadline: string, vandaag: string): { groot: string; tekst: string; woord: boolean } {
+  const n = dagenTussen(vandaag, deadline);
+  if (n === 0) return { groot: 'Vandaag', tekst: 'is de deadline', woord: true };
+  const dag = Math.abs(n) === 1 ? 'dag' : 'dagen';
+  return n > 0 ? { groot: String(n), tekst: `${dag} tot de deadline`, woord: false } : { groot: String(-n), tekst: `${dag} te laat`, woord: false };
 }
 
-function vlag(p: Project, vandaag: string) {
-  if (!p.deadline || p.status === 'klaar') return null;
-  return el('p', { class: p.deadline < vandaag ? 'vlag laat' : 'vlag' },
-    `Deadline ${leesbaar(p.deadline, vandaag)}, ${resterend(p.deadline, vandaag)}`);
+function maakBeeld(p: Vlak): HTMLElement {
+  const letter = () => el('span', { class: 'letter', 'aria-hidden': 'true' }, [...p.naam.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? '');
+  const doos = el('div', { class: 'beeld' });
+  const vorm = p.stijl.vorm ?? 'icoon';
+  if (vorm === 'streepjes') doos.append(el('span', { class: 'streepjes', 'aria-hidden': 'true' }));
+  else if (p.beeld) {
+    const img = el('img', { src: p.beeld, alt: p.stijl.alt ?? '', decoding: 'sync', draggable: 'false' });
+    const lijst = el('span', { class: `lijst ${vorm}` }, img);
+    img.addEventListener('error', () => { doos.closest('.vlak')?.classList.remove('is-vullend'); lijst.replaceWith(letter()); }, { once: true });
+    doos.append(lijst);
+  } else doos.append(letter());
+  return doos;
 }
 
-const gewerkt = (p: Project, vandaag: string) => el('p', { class: 'feiten' }, `Laatst gewerkt: ${geleden(p.laatstGewerkt, vandaag)}`);
-const wacht = (p: Project) => heeftInhoud(p.wachtOp) && el('p', { class: 'wacht' }, el('b', {}, 'Wacht op: '), p.wachtOp);
-const resultaat = (p: Project) => heeftInhoud(p.resultaat) && el('p', { class: 'resultaat' }, p.resultaat);
+export interface TekenOpties {
+  doel: HTMLElement; vlakken: Vlak[]; zoek: string; vandaag: string; acties: Acties; details(p: Vlak): void;
+}
 
-function knoppen(p: Project) {
-  const l: (Node | null)[] = p.links.map((x) => link(x.tekst, p.naam, x.url));
-  if (acties.opslaan !== 'nee') {
-    if (p.soort === 'eigen') l.push(actie('Bewerken', p.naam, () => acties.bewerk(p)));
-    if (p.keuze) l.push(actie(p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p.naam, () => acties.herstel(p)));
+function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: TekenOpties): HTMLElement {
+  const { vandaag, acties } = o;
+  const idee = p.status === 'idee';
+  const aftel = plek === 'eerste' && p.deadline ? aftellen(p.deadline, vandaag) : null;
+  const url = liveApp(p);
+  const open = url
+    ? el('a', { class: 'open', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${p.naam}, app openen` }, p.naam)
+    : knop('', () => o.details(p), 'open dek'); // los over het vlak: tekst in een knop loopt niet netjes om
+  if (!url) open.setAttribute('aria-label', `${p.naam}, details openen`);
+  const meer = knop('', () => o.details(p), 'meer');
+  meer.setAttribute('aria-label', `Details van ${p.naam}`);
+  meer.append(el('span', { 'aria-hidden': 'true' }));
+
+  const vlak = el('article', {
+    class: ['vlak', plek, `pc${b.pc}`, `midden${b.midden}`, `smal${b.smal}`, idee && 'idee', p.beeld && p.stijl.vorm === 'vullend' && !idee && 'is-vullend'].filter(Boolean).join(' '),
+    'data-id': p.id,
+  },
+    el('div', { class: 'binnen' },
+      el('div', { class: 'tekst' },
+        el('div', { class: 'woorden' },
+          el('h3', {}, url ? open : p.naam),
+          ...regels(p, vandaag, aftel !== null).map((r) => el('p', { class: 'regel' }, r))),
+        aftel && el('p', { class: aftel.woord ? 'aftel woord' : 'aftel' }, el('b', {}, aftel.groot), ' ', el('span', {}, aftel.tekst)),
+        p.vraag && el('div', { class: 'vraag', role: 'group', 'aria-label': `Doorgaan, pauzeren of stoppen: ${p.naam}` },
+          el('p', {}, 'Doorgaan, pauzeren of stoppen?'),
+          acties.opslaan !== 'nee' && el('div', { class: 'knoppen' }, ...vraagKnoppen(p, acties)))),
+      !idee && maakBeeld(p)),
+    !url && open, meer);
+  // Een lang woord maakt de naam kleiner in plaats van af te breken.
+  const letters = Math.max(...p.naam.split(/[\s-]+/).map((w) => w.length));
+  vlak.style.setProperty('--letters', String(letters));
+  vlak.classList.toggle('lang-woord', letters > 20);
+  if (!idee) {
+    const k = kleurenVoor(p.id, p.stijl);
+    // Via CSSOM: de CSP blokkeert style-attributen.
+    vlak.style.setProperty('--vlak', k.achtergrond);
+    vlak.style.setProperty('--tekst', k.tekst);
+    vlak.style.setProperty('--accent', k.accent);
   }
-  return l.some(Boolean) && el('div', { class: 'knoppen' }, ...l);
+  return vlak;
 }
 
-function vraag(p: Project) {
-  if (!p.vraag) return null;
-  const k = (tekst: string, keuze: 'doorgaan' | 'pauzeren' | 'stoppen') => actie(tekst, p.naam, () => acties.kies(p, keuze));
-  return el('div', { class: 'vraag', role: 'group', 'aria-label': `Doorgaan, pauzeren of stoppen: ${p.naam}` },
-    el('p', {}, 'Doorgaan, pauzeren of stoppen?'),
-    acties.opslaan !== 'nee' && el('div', { class: 'knoppen' }, k('Doorgaan', 'doorgaan'), k('Pauzeren', 'pauzeren'), k('Stoppen', 'stoppen')));
-}
-
-const titel = (p: Project) => el('h3', {}, p.naam, p.keuze === 'stoppen' && ' ', p.keuze === 'stoppen' && el('span', { class: 'label' }, 'gestopt'));
-const zin = (p: Project) => p.omschrijving && el('p', { class: 'omschrijving' }, p.omschrijving);
-
-function melding(p: Project) {
-  if (!p.problemen.length) return [];
-  return [el('p', { class: 'probleem' }, p.status ? 'STATUS.md klopt niet helemaal' : 'Status ontbreekt'),
-    el('p', { class: 'uitleg' }, `${p.problemen.join('. ')}.`)];
-}
-
-const groot = (p: Project, v: string) => el('article', { class: 'project', 'data-id': p.id },
-  titel(p), stap(p), zin(p), resultaat(p), vlag(p, v), wacht(p), gewerkt(p, v), vraag(p), ...melding(p), knoppen(p));
-
-const breed = (p: Project, v: string) => el('article', { class: 'project', 'data-id': p.id },
-  el('div', { class: 'kant' }, titel(p), gewerkt(p, v)),
-  el('div', { class: 'midden' }, p.status && stap(p), zin(p), resultaat(p), vlag(p, v), wacht(p), vraag(p), ...melding(p), knoppen(p)));
-
-const compact = (p: Project, v: string) => el('article', { class: 'project', 'data-id': p.id },
-  titel(p), stap(p), zin(p), p.status === 'klaar' && resultaat(p), vlag(p, v), wacht(p), gewerkt(p, v), ...melding(p), knoppen(p));
-
-const kop = (tekst: string, n: number) => el('h2', {}, tekst, ' ', el('span', { class: 'aantal' }, String(n)));
-
-function vak(naam: string, lijst: Project[], v: string, vorm: typeof breed, klasse: string) {
-  return lijst.length > 0 && el('section', { class: `vak ${klasse}` }, kop(naam, lijst.length), ...lijst.map((p) => vorm(p, v)));
+/** Zet de focus op dezelfde knop in het vlak van een project, of anders op de naam. */
+export function focusOp(doel: HTMLElement, id: string, label: string | null): void {
+  const vlak = [...doel.querySelectorAll<HTMLElement>('[data-id]')].find((e) => e.dataset['id'] === id);
+  const zelfde = [...(vlak?.querySelectorAll<HTMLElement>('[aria-label]') ?? [])].find((e) => e.getAttribute('aria-label') === label);
+  (zelfde ?? vlak?.querySelector<HTMLElement>('.open'))?.focus({ preventScroll: true });
 }
 
 /** Na opnieuw tekenen blijft de focus op dezelfde knop, of anders bij hetzelfde project. */
-export function tekenBord(...a: Parameters<typeof teken>): void {
-  const [doel] = a;
-  const actief = document.activeElement instanceof HTMLElement && doel.contains(document.activeElement) ? document.activeElement : null;
+export function tekenBord(o: TekenOpties): void {
+  const actief = document.activeElement instanceof HTMLElement && o.doel.contains(document.activeElement) ? document.activeElement : null;
   const id = actief?.closest<HTMLElement>('[data-id]')?.dataset['id'];
-  const label = actief?.getAttribute('aria-label');
-  const opSamenvatting = actief?.tagName === 'SUMMARY';
-  teken(...a);
-  if (opSamenvatting) doel.querySelector('summary')?.focus();
-  if (!id) return;
-  const project = [...doel.querySelectorAll<HTMLElement>('[data-id]')].find((e) => e.dataset['id'] === id);
-  const zelfde = [...(project?.querySelectorAll<HTMLElement>('[aria-label]') ?? [])].find((e) => e.getAttribute('aria-label') === label);
-  const kop = project?.querySelector('h3');
-  kop?.setAttribute('tabindex', '-1');
-  (zelfde ?? kop)?.focus({ preventScroll: true });
+  const label = actief?.getAttribute('aria-label') ?? null;
+  teken(o);
+  if (id) focusOp(o.doel, id, label);
 }
 
-function teken(doel: HTMLElement, alle: Project[], zoek: string, vandaag: string, a: Acties): void {
-  acties = a;
-  const klaarOpen = doel.querySelector<HTMLDetailsElement>('details.klaar')?.open ?? false;
-  const wasZoeken = doel.dataset['zoek'] === 'ja';
-  const zoekt = zoek.trim() !== '';
-  const heel = maakBord(alle);
-  const f = (l: Project[]) => l.filter((p) => past(p, zoek));
-  const nu = f(heel.nu);
-  doel.dataset['zoek'] = zoekt ? 'ja' : 'nee';
-  if (!zoekt && !wasZoeken) doel.dataset['klaar'] = klaarOpen ? 'open' : 'dicht';
-
-  if (zoekt && !alle.some((p) => past(p, zoek))) {
-    doel.replaceChildren(el('p', { class: 'leeg-bord' }, `Geen project gevonden voor “${zoek.trim()}”.`));
+function teken(o: TekenOpties): void {
+  const zoekt = o.zoek.trim() !== '';
+  if (zoekt && !o.vlakken.some((p) => past(p, o.zoek))) {
+    o.doel.replaceChildren(el('p', { class: 'leeg-bord' }, `Geen project gevonden voor “${o.zoek.trim()}”.`));
     return;
   }
+  const heel = maakBord(o.vlakken);
+  const f = (l: Vlak[]) => l.filter((p) => past(p, o.zoek));
+  const groepen: [string, Vlak[]][] = [
+    ['Nu', f(heel.nu)], ['Ook bezig', f(heel.ookBezig)], ['Status ontbreekt', f(heel.zonderStatus)],
+    ['Pauze', f(heel.pauze)], ['Ideeën', f(heel.ideeen)], ['Klaar', f(heel.klaar)],
+  ];
+  const [nu, ookBezig, zonderStatus, pauze, ideeen, klaar] = groepen.map(([, l]) => l.length) as [number, number, number, number, number, number];
+  const breedtes = verdeel({ nu, ookBezig, zonderStatus, pauze, ideeen, klaar });
+  let n = 0;
+  const delen = groepen.map(([naam, lijst], g) => (lijst.length > 0 || (g === 0 && !zoekt)) && el('section', {},
+    el('h2', { class: 'alleen-voorlezen' }, naam),
+    lijst.length === 0 && el('p', { class: 'niets' }, `Geen projecten met status bezig. Hier staan er straks hoogstens ${MAX_NU}.`),
+    ...lijst.map((p, i) => maakVlak(p, breedtes[n++]!, g === 0 && i === 0 ? 'eerste' : g === 0 && i === 1 ? 'tweede' : 'gewoon', o))));
+  o.doel.replaceChildren(el('div', { class: 'raster' }, ...delen));
+}
 
-  const links = [vak('Ook bezig', f(heel.ookBezig), vandaag, breed, 'breed'), vak('Status ontbreekt', f(heel.zonderStatus), vandaag, breed, 'breed')].filter((x) => !!x);
-  const klaar = f(heel.klaar);
-  const rechts = [
-    vak('Pauze', f(heel.pauze), vandaag, compact, 'compact'),
-    vak('Ideeën', f(heel.ideeen), vandaag, compact, 'compact'),
-    klaar.length > 0 && el('details', { class: 'vak compact klaar', open: zoekt || doel.dataset['klaar'] === 'open' },
-      el('summary', {}, kop('Klaar', klaar.length)), ...klaar.map((p) => compact(p, vandaag))),
-  ].filter((x) => !!x);
-
-  const delen: Node[] = [];
-  if (nu.length || !zoekt) {
-    delen.push(el('section', { class: 'nu' }, el('h2', {}, 'Nu'),
-      nu.length ? el('div', { class: nu.length === 3 ? 'rij drie' : 'rij' }, ...nu.map((p) => groot(p, vandaag)))
-        : el('p', { class: 'niets' }, 'Geen projecten met status bezig.')));
-  }
-  delen.push(el('div', { class: links.length && rechts.length ? 'rest' : 'rest enkel' },
-    links.length > 0 && el('div', {}, ...links), rechts.length > 0 && el('div', {}, ...rechts)));
-  doel.replaceChildren(...delen);
+export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string, a: Acties): void {
+  const sluit = () => dialoog.close();
+  const rij = (kop: string, tekst: string | null | false) => (tekst ? [el('dt', {}, kop), el('dd', {}, tekst)] : []);
+  const STAND = { bezig: 'Bezig', pauze: 'Pauze', idee: 'Idee', klaar: 'Klaar' };
+  const links = p.links.map((l) => {
+    const url = veiligeUrl(l.url);
+    return url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst);
+  });
+  const knoppen = a.opslaan === 'nee' ? [] : [
+    ...(p.vraag ? vraagKnoppen(p, a, sluit) : []),
+    p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
+    p.soort === 'eigen' && actie(a, 'Bewerken', p, () => a.bewerk(p)),
+  ];
+  dialoog.replaceChildren(el('div', { class: 'stapel' },
+    el('h2', { id: 'dialoog-titel' }, p.naam),
+    p.omschrijving && el('p', {}, p.omschrijving),
+    p.problemen.length > 0 && el('div', { class: 'probleem' }, el('p', {}, el('b', {}, foutKop(p))), ...p.problemen.map((t) => el('p', {}, `${t}.`))),
+    el('dl', {},
+      ...rij('Status', p.keuze === 'stoppen' ? 'Gestopt' : p.status && STAND[p.status]),
+      ...rij('Volgende stap', heeftInhoud(p.volgendeStap) && p.volgendeStap),
+      ...rij('Laatste resultaat', heeftInhoud(p.resultaat) && p.resultaat),
+      ...rij('Wacht op', heeftInhoud(p.wachtOp) && p.wachtOp),
+      ...rij('Deadline', p.deadline && `${leesbaar(p.deadline, vandaag)}${p.status === 'klaar' ? '' : `, ${resterend(p.deadline, vandaag)}`}`),
+      ...rij('Laatst gewerkt', `${hoofdletter(geleden(p.laatstGewerkt, vandaag))} (${leesbaar(p.laatstGewerkt, vandaag)})`)),
+    [...links, ...knoppen].some(Boolean) && el('div', { class: 'naast' }, ...links, ...knoppen),
+    knop('Sluiten', sluit)));
+  if (!dialoog.open) dialoog.showModal();
+  dialoog.scrollTop = 0;
 }

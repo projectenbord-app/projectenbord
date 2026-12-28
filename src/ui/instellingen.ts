@@ -44,6 +44,8 @@ export interface InstellingenOpties {
   schrijftoken: boolean;
   /** Er staan wijzigingen klaar die nog niet op GitHub staan. */
   wachtend: boolean;
+  /** Wat er met vormgeving.json aan de hand is. */
+  vormgeving: string | null;
   bewaarLees(t: string): void;
   bewaarSchrijf(t: string): Promise<void>;
   vergeet(): void;
@@ -63,9 +65,11 @@ export function openInstellingen(dialoog: HTMLDialogElement, o: InstellingenOpti
     o.leestoken && el('section', { class: 'stapel' },
       el('h3', {}, 'Bewerken aanzetten'), stand(o.schrijftoken, 'schrijftoken'),
       tokenFormulier('schrijftoken', 'Schrijftoken', 'Optioneel. Alleen voor projectenbord-data, met Contents: read and write.', async (t) => { await o.bewaarSchrijf(t); dialoog.close(); })),
+    o.leestoken && el('section', { class: 'stapel' },
+      el('h3', {}, 'Vormgeving'), el('p', {}, o.vormgeving ?? 'De kleuren en beelden uit projectenbord-data zijn geladen.')),
     el('section', { class: 'stapel' },
       el('h3', {}, 'Dit apparaat vergeten'),
-      el('p', { class: 'hint' }, 'Wist de tokens en de opgeslagen projectgegevens uit deze browser. De tokens zelf trek je in op GitHub.'), wis),
+      el('p', { class: 'hint' }, 'Wist de tokens, projectgegevens en beelden uit deze browser. De tokens zelf trek je in op GitHub.'), wis),
     knop('Sluiten', () => dialoog.close())));
   dialoog.showModal();
 }

@@ -5,6 +5,8 @@ import { leesStatus, STATUSSEN, veiligeUrl, type Status } from './status';
 export interface Project {
   id: string;
   naam: string;
+  /** Oorspronkelijke naam als de vormgeving een andere naam geeft; zoeken vindt beide. */
+  zoeknaam?: string;
   /** Eén zin bij een idee of eigen project. */
   omschrijving: string | null;
   status: Status | null;
@@ -22,13 +24,13 @@ export interface Project {
   vraag: boolean;
 }
 
-export interface Bord {
-  nu: Project[];
-  ookBezig: Project[];
-  zonderStatus: Project[];
-  pauze: Project[];
-  ideeen: Project[];
-  klaar: Project[];
+export interface Bord<P extends Project = Project> {
+  nu: P[];
+  ookBezig: P[];
+  zonderStatus: P[];
+  pauze: P[];
+  ideeen: P[];
+  klaar: P[];
 }
 
 export interface RepoGegevens {
@@ -141,7 +143,7 @@ export function opUrgentie(a: Project, b: Project): number {
   return opRecent(a, b);
 }
 
-export function maakBord(projecten: Project[]): Bord {
+export function maakBord<P extends Project>(projecten: P[]): Bord<P> {
   const met = (s: Status | null) => projecten.filter((p) => p.status === s);
   const bezig = met('bezig').sort(opUrgentie);
   return {
@@ -158,6 +160,6 @@ const plat = (t: string) => t.normalize('NFD').replace(/[\p{M}'’‘]/gu, '').t
 
 /** Alle woorden moeten ergens in het project voorkomen. */
 export function past(p: Project, zoek: string): boolean {
-  const tekst = plat([p.naam, p.omschrijving, p.volgendeStap, p.resultaat, p.wachtOp].filter(Boolean).join(' '));
+  const tekst = plat([p.naam, p.zoeknaam, p.omschrijving, p.volgendeStap, p.resultaat, p.wachtOp].filter(Boolean).join(' '));
   return plat(zoek).split(/\s+/).filter(Boolean).every((w) => tekst.includes(w));
 }
