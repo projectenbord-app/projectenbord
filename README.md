@@ -134,7 +134,7 @@ Wacht op: niets
 
 ## Hoe het bord kiest
 
-- **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt. Daarna volgen Ook bezig, Status ontbreekt, Pauze, Ideeën en Klaar.
+- **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt. De eerste is de grootste tegel, de tweede de op één na grootste. Daarna volgen Ook bezig, Status ontbreekt, Pauze, Ideeën en Klaar.
 - Tik op een vlak om de live app te openen, of de details als die er niet is. De knop met drie puntjes opent altijd de details.
 - Na 30 dagen zonder werk vraagt het bord bij `bezig`: doorgaan, pauzeren of stoppen? Pauzeren en stoppen gaan voor op `STATUS.md`, totdat `laatst_gewerkt` later is dan de dag van je keuze. Doorgaan verbergt de vraag 30 dagen.
 - In een groep telt de actiefste status. De tekst komt uit de laatst bewerkte repository met die status.

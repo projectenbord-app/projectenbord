@@ -44,6 +44,7 @@ describe('rijverdeling', () => {
   test('Nu is op de telefoon altijd vol en het derde project staat bij Ook bezig', () => {
     const b = verdeel({ ...nul, nu: 3, ookBezig: 2 });
     expect(b.map((x) => x.pc)).toEqual([7, 5, 4, 4, 4]);
+    expect(b.map((x) => x.midden)).toEqual([2, 2, 1, 1, 2]);
     expect(b.map((x) => x.smal)).toEqual([2, 2, 2, 1, 1]);
   });
 });

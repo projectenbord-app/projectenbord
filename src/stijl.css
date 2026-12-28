@@ -161,6 +161,13 @@ input, select {
   .vlak:not(.is-vullend) .telefoon { right: 26px; width: min(82%, 300px); }
   .vlak:not(.is-vullend) .venster { right: -90px; }
   .vlak:not(.is-vullend) .streepjes { right: 0; }
+  /* De tweede plek is hoog genoeg voor het beeld onder de tekst, en dan veel groter. */
+  .vlak.tweede:not(.is-vullend) .binnen { flex-direction: column; gap: 0; }
+  .vlak.tweede:not(.is-vullend) .tekst { flex: none; }
+  .vlak.tweede:not(.is-vullend) .beeld { flex: 1 0 var(--zone); margin-top: 24px; }
+  .vlak.tweede:not(.is-vullend) .telefoon { width: min(60%, 360px); }
+  .vlak.tweede:not(.is-vullend) .venster { right: 0; }
+  .vlak.tweede:not(.is-vullend) .icoon { height: min(calc(100% - var(--pad-v)), 380px); }
 }
 
 @media (max-width: 760px) {
@@ -174,6 +181,8 @@ input, select {
   .raster > section:first-child .vlak.eerste { --naam: 46px; --zone: 300px; }
   .raster > section:first-child .telefoon { border-width: 7px; right: 8%; }
   .vlak:not(.eerste, .tweede) .telefoon { width: min(82%, 220px); border-radius: 20px; }
+  /* De tweede plek is zo hoog als breed, maar lager dan de eerste: een vierkant beeld past er helemaal in. */
+  .tweede { --hoog: min(calc(100vw - 2 * var(--marge)), 560px); }
 }
 
 @media (min-width: 761px) {
@@ -193,8 +202,8 @@ input, select {
   .midden2 { grid-column: span 2; }
   .vlak { --rond: 34px; --pad-v: 30px; --pad-h: 32px; --naam: 34px; --hoog: 300px; --zone: 160px; --knop-inzet: 18px; }
   .eerste, .tweede { --zone: 220px; }
-  .eerste { --hoog: 520px; --naam: 62px; }
-  .tweede { --naam: 42px; }
+  .eerste { --hoog: 620px; --naam: 62px; }
+  .tweede { --hoog: 540px; --naam: 50px; }
   .regel { font-size: 18px; margin-top: 10px; }
   .eerste .telefoon, .tweede .telefoon { border-width: 7px; }
   .is-vullend .tekst { margin: calc(18px - var(--pad-v)) 0 0 calc(18px - var(--pad-h)); padding: 14px 18px; }
@@ -203,7 +212,8 @@ input, select {
   :root { --marge: 48px; }
   .raster { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .pc3 { grid-column: span 3; } .pc4 { grid-column: span 4; } .pc5 { grid-column: span 5; } .pc7 { grid-column: span 7; } .pc12 { grid-column: span 12; }
-  .tweede { --hoog: 520px; --naam: 50px; }
+  /* Samen op een rij: even hoog, de eerste breder. */
+  .eerste, .tweede { --hoog: clamp(600px, 50vw, 760px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, .knop { transition: background-color 0.12s; }

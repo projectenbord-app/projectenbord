@@ -26,12 +26,13 @@ export interface Aantallen { nu: number; ookBezig: number; zonderStatus: number;
 /** Verdeelt alle vlakken, in de volgorde van het scherm, over rijen zonder gaten. */
 export function verdeel(a: Aantallen): Breedte[] {
   const voorop = Math.min(a.nu, 2);
+  // De eerste plek (de deadline) is altijd de grootste, daarna de tweede, welk project er ook staat.
   const pc = [
     ...(voorop === 2 ? [7, 5] : drieBreed(voorop)),
     ...drieBreed(a.nu - voorop + a.ookBezig), // het derde project van Nu hoort bij deze rijen
     ...drieBreed(a.zonderStatus), ...vierBreed(a.pauze), ...drieBreed(a.ideeen), ...vierBreed(a.klaar),
   ];
-  // Telefoon: heel Nu vol. Tussenmaat: alleen het eerste vol. Een oneven rest maakt het laatste vlak breed.
+  // Telefoon: heel Nu vol. Tussenmaat: de eerste twee vol. Een oneven rest maakt het laatste vlak breed.
   const paren = (i: number, vol: number): 1 | 2 => (i < vol || (i === pc.length - 1 && (pc.length - vol) % 2 === 1) ? 2 : 1);
-  return pc.map((b, i) => ({ pc: b, midden: paren(i, Math.min(a.nu, 1)), smal: paren(i, a.nu) }));
+  return pc.map((b, i) => ({ pc: b, midden: paren(i, voorop), smal: paren(i, a.nu) }));
 }
