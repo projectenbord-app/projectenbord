@@ -24,6 +24,10 @@ Houd op Android het icoon ingedrukt voor **Nieuw idee**. Zonder internet zie je 
 
 Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
+## Oppakken in Claude Code
+
+Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
+
 ## Lokaal starten
 
 Nodig: Node.js 22 of nieuwer.

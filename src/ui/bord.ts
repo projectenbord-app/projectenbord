@@ -1,4 +1,5 @@
 import { MAX_NU, maakBord, past, type Project } from '../lib/bord';
+import { claudeLinks } from '../lib/claude';
 import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
 import { verdeel, type Breedte } from '../lib/verdeling';
@@ -162,6 +163,8 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     const url = veiligeUrl(l.url);
     return url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst);
   });
+  const claude = claudeLinks(p);
+  const naarClaude = (tekst: string, url: string | null) => url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, tekst);
   const knoppen = a.opslaan === 'nee' ? [] : [
     ...(p.vraag ? vraagKnoppen(p, a, sluit) : []),
     p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
@@ -178,6 +181,10 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
       ...rij('Wacht op', heeftInhoud(p.wachtOp) && p.wachtOp),
       ...rij('Deadline', p.deadline && `${leesbaar(p.deadline, vandaag)}${p.status === 'klaar' ? '' : `, ${resterend(p.deadline, vandaag)}`}`),
       ...rij('Laatst gewerkt', `${hoofdletter(geleden(p.laatstGewerkt, vandaag))} (${leesbaar(p.laatstGewerkt, vandaag)})`)),
+    (claude.stap || claude.wacht) && el('div', { class: 'claude' },
+      el('h3', {}, 'Oppakken in Claude Code'),
+      el('div', { class: 'naast' }, naarClaude('Volgende stap', claude.stap), naarClaude('Wacht op', claude.wacht)),
+      el('p', { class: 'hint' }, 'De prompt staat klaar. Je verstuurt hem zelf.')),
     [...links, ...knoppen].some(Boolean) && el('div', { class: 'naast' }, ...links, ...knoppen),
     knop('Sluiten', sluit)));
   if (!dialoog.open) dialoog.showModal();
