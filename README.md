@@ -124,7 +124,7 @@ Wacht op: niets
 
 ## Publiceren
 
-Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nodig: **Settings → Pages → Source: GitHub Actions**. De build werkt op elk subpad. Een nieuwe versie verschijnt de tweede keer dat je het bord opent.
+Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nodig: **Settings → Pages → Source: GitHub Actions**. De build werkt op elk subpad. Een open bord zoekt bij terugkomen en elk kwartier naar een nieuwe versie en herlaadt zichzelf zodra je niets aan het invullen bent.
 
 ## Veiligheid
 

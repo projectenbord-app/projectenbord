@@ -5,6 +5,7 @@ import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, type Cache } from './lib/github';
 import { bewaarCache, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { houdBij } from './ui/bijwerken';
 import { houdSchermAan } from './ui/scherm';
 import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
 import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
@@ -333,6 +334,9 @@ void kast.alles().then((alles) => {
   teken();
 }).catch(() => undefined);
 void ververs();
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => undefined); // zonder werkt het bord ook, alleen niet offline
-}
+// Het scherm blijft aan, dus een open bord moet ook zonder aanraking verse gegevens tonen.
+window.setInterval(() => { if (document.visibilityState === 'visible') void ververs(); }, VERS);
+/** Niet herladen tijdens invoer, een open venster, opslaan of het voorbeeld. */
+const magHerladen = () => !slaatOp && !opslag?.staat.wachtend && !inVoorbeeld() && !document.querySelector('dialog[open]')
+  && ![...document.querySelectorAll('input')].some((i) => i.value !== '');
+if (import.meta.env.PROD) houdBij(magHerladen);
