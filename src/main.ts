@@ -294,6 +294,11 @@ beheerKnop.addEventListener('click', () => {
   openBeheer(dialoog, repos.map((r) => r.naam), () => leesData()!, wijzig);
 });
 zoekveld.addEventListener('input', teken);
+// Lang indrukken toont anders een menu met "Link kopiëren". Rechtsklikken met de muis en plakken in een veld blijven werken.
+document.addEventListener('contextmenu', (e) => {
+  if ((e as PointerEvent).pointerType === 'touch' && !(e.target as Element).closest('input, select')) e.preventDefault();
+});
+document.addEventListener('dragstart', (e) => { if (!(e.target instanceof Element && e.target.closest('input'))) e.preventDefault(); });
 menuKnop.addEventListener('click', () => {
   const open = menuKnop.getAttribute('aria-expanded') !== 'true';
   menuKnop.setAttribute('aria-expanded', String(open));
