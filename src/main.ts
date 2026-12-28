@@ -8,6 +8,7 @@ import { lokaleDatum } from './lib/datum';
 import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
 import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
 import { houdBij } from './ui/bijwerken';
+import { bijIngedrukt } from './ui/ingedrukt';
 import { houdSchermAan } from './ui/scherm';
 import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
 import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
@@ -59,6 +60,8 @@ let eigenStaat = leesEigenStaat();
 let eigenMelding: string | null = null;
 let eigenBezig = -1;
 let proefBeelden = false;
+/** Menu en bijwerktijd staan pas in beeld als je de titel 3 seconden ingedrukt houdt, tot je dat nog eens doet of de app opnieuw opent. */
+let bediening = false;
 /** Van welk project de details open staan, om de focus daar terug te zetten. */
 let detailVan: string | null = null;
 
@@ -248,7 +251,9 @@ function deelbaar(): Deelbaar[] {
 
 function teken(): void {
   const kijk = inDeel();
-  for (const n of ['gereedschap', 'menu']) id(n).hidden = kijk;
+  // Zonder token, en in het voorbeeld, moet je er altijd bij kunnen.
+  const toon = bediening || !token || inVoorbeeld();
+  for (const n of ['gereedschap', 'menu']) id(n).hidden = kijk || !toon;
   naarBord.hidden = !kijk || !token;
   if (kijk) { ideeKnop.hidden = true; tekenDeel(); return; }
   const voorbeeld = inVoorbeeld();
@@ -264,7 +269,7 @@ function teken(): void {
   vernieuwKnop.disabled = bezig && !voorbeeld;
   vernieuwKnop.textContent = voorbeeld ? 'Voorbeeld sluiten' : bezig ? 'Bezig…' : 'Vernieuwen';
   bijgewerkt.textContent = voorbeeld ? 'Verzonnen voorbeelden' : slaatOp ? 'Opslaan…' : opslag?.staat.wachtend ? 'Nog niet opgeslagen'
-    : cache ? `Bijgewerkt ${tijdstip(cache.opgehaaldOp)}` : '';
+    : cache && toon ? `Bijgewerkt ${tijdstip(cache.opgehaaldOp)}` : '';
   tekenKop();
   tekenMelding();
   if (projecten?.length) tekenBord({ doel: bord, vlakken: metVorm(projecten), zoek: zoekveld.value, vandaag: vandaag(), acties: a, details: toonDetails });
@@ -327,6 +332,7 @@ function nieuwToken(t: string): void {
   bewaarToken(t, kast);
   void navigator.storage?.persist?.().catch(() => false);
   token = t;
+  bediening = true; // meteen verder kunnen met Instellingen
   opnieuw();
   void ververs();
 }
@@ -382,11 +388,17 @@ document.addEventListener('contextmenu', (e) => {
   if ((e as PointerEvent).pointerType === 'touch' && !(e.target as Element).closest('input, select')) e.preventDefault();
 });
 document.addEventListener('dragstart', (e) => { if (!(e.target instanceof Element && e.target.closest('input'))) e.preventDefault(); });
-menuKnop.addEventListener('click', () => {
-  const open = menuKnop.getAttribute('aria-expanded') !== 'true';
+function zetMenu(open: boolean): void {
   menuKnop.setAttribute('aria-expanded', String(open));
   gereedschap.classList.toggle('uitgeklapt', open);
   tekenKop();
+}
+menuKnop.addEventListener('click', () => zetMenu(menuKnop.getAttribute('aria-expanded') !== 'true'));
+bijIngedrukt(id('titel'), () => {
+  if (!token || inVoorbeeld() || inDeel()) return;
+  bediening = !bediening;
+  if (!bediening) { zoekveld.value = ''; zetMenu(false); } // geen zoekfilter achterlaten dat je niet meer ziet
+  teken();
 });
 function zorgVoorProefbeelden(): void {
   if (!inVoorbeeld() || proefBeelden) return;

@@ -13,6 +13,8 @@ Open [het bord](https://projectenbord-app.github.io/projectenbord/) op je telefo
 
 Open daarna het bord via het icoon en voer daar je tokens in. Op een iPhone heeft de app een eigen opslag, dus tokens uit Safari gaan niet mee. Gebruik per apparaat eigen tokens.
 
+**Menu:** de menuknop en de tijd van bijwerken zijn verborgen. Houd de titel 3 seconden ingedrukt om ze te tonen, en nog eens om ze te verbergen. Bij opnieuw openen zijn ze weer verborgen. Overal waar hieronder **Vernieuwen**, **Beheren**, **Delen** of **Instellingen** staat, doe je dit eerst.
+
 Zolang het bord open staat, blijft het scherm aan, als je telefoon dat toestaat. Dat kost extra batterij.
 
 Houd op Android het icoon ingedrukt voor **Nieuw idee**. Zonder internet zie je de laatst opgehaalde gegevens; opslaan staat dan uit.
