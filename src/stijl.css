@@ -129,7 +129,10 @@ input, select {
 .is-vullend .binnen { justify-content: space-between; }
 .is-vullend .tekst { align-self: flex-start; max-width: 100%; margin: calc(8px - var(--pad-v)) 0 0 calc(8px - var(--pad-h)); padding: 12px 14px; border-radius: 20px; background: var(--vlak); }
 .is-vullend h3::before { display: none; }
-.is-vullend .tekst { max-width: calc(100% - 44px); }
+/* Het tekstvak loopt tot vlak voor de ronde knop; de naam schaalt mee met wat er in dat vak past. */
+.is-vullend { --vak: calc(100cqi - 44px - 2 * var(--knop-inzet) - 8px); }
+.is-vullend .tekst { box-sizing: border-box; max-width: var(--vak); }
+.is-vullend h3 { --ruimte: calc(var(--vak) - 36px); }
 
 .idee { --vlak: var(--grond); --tekst: var(--inkt); border: 3px dashed #8a8a99; }
 
