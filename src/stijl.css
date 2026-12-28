@@ -20,7 +20,9 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* Zonder tikkleur licht een naam niet blauw op als je hem ingedrukt houdt. */
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button:not(.naar):active:not(:disabled) { opacity: 0.7; }
 /* Lang indrukken selecteert niets. In invoervelden blijft selecteren en plakken werken, anders kan er geen token in. */
 /* dialog staat er apart bij: browsers zetten selecteren in een open venster zelf weer aan. */
 body, dialog, dialog:modal { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
