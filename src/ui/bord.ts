@@ -76,8 +76,8 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
   const aftel = plek === 'eerste' && p.deadline ? aftellen(p.deadline, vandaag) : null;
   const url = liveApp(p);
   const open = url
-    ? el('a', { class: 'open', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${p.naam}, app openen` }, p.naam)
-    : knop('', () => o.details(p), 'open dek'); // los over het vlak: tekst in een knop loopt niet netjes om
+    ? el('a', { class: 'naar', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${p.naam}, app openen` }, p.naam)
+    : knop('', () => o.details(p), 'naar dek'); // los over het vlak: tekst in een knop loopt niet netjes om
   if (!url) open.setAttribute('aria-label', `${p.naam}, details openen`);
   const meer = knop('', () => o.details(p), 'meer');
   meer.setAttribute('aria-label', `Details van ${p.naam}`);
@@ -116,7 +116,7 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
 export function focusOp(doel: HTMLElement, id: string, label: string | null): void {
   const vlak = [...doel.querySelectorAll<HTMLElement>('[data-id]')].find((e) => e.dataset['id'] === id);
   const zelfde = [...(vlak?.querySelectorAll<HTMLElement>('[aria-label]') ?? [])].find((e) => e.getAttribute('aria-label') === label);
-  (zelfde ?? vlak?.querySelector<HTMLElement>('.open'))?.focus({ preventScroll: true });
+  (zelfde ?? vlak?.querySelector<HTMLElement>('.naar'))?.focus({ preventScroll: true });
 }
 
 /** Na opnieuw tekenen blijft de focus op dezelfde knop, of anders bij hetzelfde project. */

@@ -11,6 +11,8 @@ Open het adres van het bord op je telefoon.
 
 Open daarna het bord via het icoon en voer daar je tokens in. Op een iPhone heeft de app een eigen opslag, dus tokens uit Safari gaan niet mee. Gebruik per apparaat eigen tokens.
 
+Zolang het bord open staat, blijft het scherm aan, als je telefoon dat toestaat. Dat kost extra batterij.
+
 Houd op Android het icoon ingedrukt voor **Nieuw idee**. Zonder internet zie je de laatst opgehaalde gegevens; opslaan staat dan uit.
 
 ## Een project toevoegen

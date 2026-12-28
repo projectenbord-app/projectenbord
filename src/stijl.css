@@ -21,6 +21,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
+/* Lang indrukken selecteert niets. In invoervelden blijft selecteren en plakken werken, anders kan er geen token in. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, select { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 body {
   margin: 0 auto;
   max-width: 1640px;
@@ -59,7 +62,7 @@ input, select {
 .bijgewerkt { color: var(--zacht); font-size: 14px; }
 .bijgewerkt:empty { display: none; }
 .gereedschap { display: none; flex-wrap: wrap; align-items: center; gap: 8px; }
-.gereedschap.open { display: flex; }
+.gereedschap.uitgeklapt { display: flex; }
 .gereedschap button { border-color: var(--lijn); }
 .zoek { display: flex; align-items: center; gap: 10px; flex: 1 0 100%; }
 .melding { margin-bottom: 16px; padding: 14px 18px; border-radius: 20px; background: var(--inkt); color: var(--grond); }
@@ -82,11 +85,11 @@ input, select {
 .lang-woord h3 { overflow-wrap: anywhere; }
 /* Houdt ruimte vrij voor de ronde knop; een lang woord zakt eronder. */
 .vlak h3::before { content: ''; float: right; width: calc(44px + var(--knop-inzet) - var(--pad-h) + 6px); height: calc(44px + var(--knop-inzet) - var(--pad-v)); }
-.open { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none !important; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-decoration: none; }
-.open.dek { position: absolute; inset: 0; z-index: 1; width: 100%; }
-.open::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--rond); }
-.open:focus-visible { outline: 0; }
-.open:focus-visible::after { outline: 4px solid var(--tekst); outline-offset: -8px; }
+.naar { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none !important; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-decoration: none; }
+.naar.dek { position: absolute; inset: 0; z-index: 1; width: 100%; }
+.naar::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--rond); }
+.naar:focus-visible { outline: 0; }
+.naar:focus-visible::after { outline: 4px solid var(--tekst); outline-offset: -8px; }
 .meer { position: absolute; z-index: 2; top: var(--knop-inzet); right: var(--knop-inzet); width: 44px; padding: 0; border: 0; background: color-mix(in srgb, var(--tekst) 14%, var(--vlak)); color: var(--tekst); }
 .meer:hover:not(:disabled) { background: color-mix(in srgb, var(--tekst) 28%, var(--vlak)); }
 .meer span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: -9px 0, 9px 0; }

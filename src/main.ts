@@ -5,6 +5,7 @@ import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, type Cache } from './lib/github';
 import { bewaarCache, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { houdSchermAan } from './ui/scherm';
 import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
 import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
 import { openBeheer, openEigenProject, openIdee, vraagConflicten } from './ui/beheer';
@@ -295,7 +296,7 @@ zoekveld.addEventListener('input', teken);
 menuKnop.addEventListener('click', () => {
   const open = menuKnop.getAttribute('aria-expanded') !== 'true';
   menuKnop.setAttribute('aria-expanded', String(open));
-  gereedschap.classList.toggle('open', open);
+  gereedschap.classList.toggle('uitgeklapt', open);
   tekenKop();
 });
 function zorgVoorProefbeelden(): void {
@@ -325,6 +326,7 @@ teken();
 zorgVoorProefbeelden();
 volgSnelkoppeling();
 // Offline of nog niet ververst: alvast de bewaarde beelden tonen.
+houdSchermAan();
 void kast.alles().then((alles) => {
   if (ronde !== 0 || !alles.size) return;
   adressen.vul(new Map([...alles].filter(([naam, b]) => vormStaat.lijst[naam]?.sha === b.sha)));
