@@ -128,6 +128,8 @@ input, select {
 /* Beweging bij aanwijzen: `leeft` staat op het vlak zolang dat duurt. */
 .lijst .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s; }
 .leeft .lijst .film.klaar { opacity: 1; }
+/* Net als het plaatje: vanaf de bovenkant, ook als het kader lager is dan de film. */
+:is(.telefoon, .venster) > .film { object-position: top; }
 /* Een tekening bij een icoon mag hoger zijn dan het icoon: wat eronder komt, valt door tot de onderrand van het vlak. */
 .icoon > img { border-radius: inherit; }
 .icoon:has(> .film) { overflow: visible; }
