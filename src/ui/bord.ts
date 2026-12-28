@@ -15,7 +15,9 @@ export interface Acties {
   bewerk(p: Project): void;
 }
 /** Een project met de vormgeving die erbij hoort. `beeld` is een blob-adres. */
-export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null; film?: { url: string; soort: string } | null }
+export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null; film?: { url: string; soort: string } | null;
+  /** Gedeeld bord: alleen kijken en apps openen, zonder status of details. */
+  kijk?: true }
 
 const hoofdletter = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -81,13 +83,13 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
   const idee = p.status === 'idee';
   const aftel = plek === 'eerste' && p.deadline ? aftellen(p.deadline, vandaag) : null;
   const url = liveApp(p);
-  const open = url
+  const open = !url && p.kijk ? null : url
     ? el('a', { class: 'naar', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${p.naam}, app openen` }, p.naam)
     : knop('', () => o.details(p), 'naar dek'); // los over het vlak: tekst in een knop loopt niet netjes om
-  if (!url) open.setAttribute('aria-label', `${p.naam}, details openen`);
-  const meer = knop('', () => o.details(p), 'meer');
-  meer.setAttribute('aria-label', `Details van ${p.naam}`);
-  meer.append(el('span', { 'aria-hidden': 'true' }));
+  if (!url) open?.setAttribute('aria-label', `${p.naam}, details openen`);
+  const meer = p.kijk ? null : knop('', () => o.details(p), 'meer');
+  meer?.setAttribute('aria-label', `Details van ${p.naam}`);
+  meer?.append(el('span', { 'aria-hidden': 'true' }));
 
   const vlak = el('article', {
     class: ['vlak', plek, `pc${b.pc}`, `midden${b.midden}`, `smal${b.smal}`, idee && 'idee', p.beeld && p.stijl.vorm === 'vullend' && !idee && 'is-vullend'].filter(Boolean).join(' '),
@@ -97,7 +99,7 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
       el('div', { class: 'tekst' },
         el('div', { class: 'woorden' },
           el('h3', {}, url ? open : p.naam),
-          ...regels(p, vandaag, aftel !== null).map((r) => el('p', { class: 'regel' }, r))),
+          ...(p.kijk ? [] : regels(p, vandaag, aftel !== null)).map((r) => el('p', { class: 'regel' }, r))),
         aftel && el('p', { class: aftel.woord ? 'aftel woord' : 'aftel' }, el('b', {}, aftel.groot), ' ', el('span', {}, aftel.tekst)),
         p.vraag && el('div', { class: 'vraag', role: 'group', 'aria-label': `Doorgaan, pauzeren of stoppen: ${p.naam}` },
           el('p', {}, 'Doorgaan, pauzeren of stoppen?'),
@@ -143,7 +145,9 @@ function teken(o: TekenOpties): void {
   }
   const heel = maakBord(o.vlakken);
   const f = (l: Vlak[]) => l.filter((p) => past(p, o.zoek));
-  const groepen: [string, Vlak[]][] = [
+  // Een gedeeld bord houdt de volgorde van de afzender en kent geen statussen.
+  const kijk = o.vlakken.length > 0 && o.vlakken.every((p) => p.kijk);
+  const groepen: [string, Vlak[]][] = kijk ? [['Projecten', o.vlakken.slice(0, MAX_NU)], ['Meer projecten', o.vlakken.slice(MAX_NU)], ['', []], ['', []], ['', []], ['', []]] : [
     ['Nu', f(heel.nu)], ['Ook bezig', f(heel.ookBezig)], ['Status ontbreekt', f(heel.zonderStatus)],
     ['Pauze', f(heel.pauze)], ['Ideeën', f(heel.ideeen)], ['Klaar', f(heel.klaar)],
   ];

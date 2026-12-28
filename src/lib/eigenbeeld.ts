@@ -34,7 +34,7 @@ function leesBestand(json: unknown, max = MAX_BEELD): Bestand | null {
 }
 
 /** Een svg wordt alleen als `<img>` getoond; scripts en verwijzingen naar buiten werken daar niet. */
-function filmsoort(bestand: string, b: Uint8Array): string | null {
+export function filmsoort(bestand: string, b: Uint8Array): string | null {
   if (bestand.endsWith('.webm')) return b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 && b.length <= MAX_FILM ? 'video/webm' : null;
   return b.length <= MAX_TEKENING && new TextDecoder().decode(b.subarray(0, 100)).trimStart().startsWith('<svg') ? 'image/svg+xml' : null;
 }

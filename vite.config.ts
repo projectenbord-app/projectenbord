@@ -12,7 +12,7 @@ const CSP = [
   "media-src blob:",
   "manifest-src 'self'",
   "worker-src 'self'",
-  "connect-src 'self' https://api.github.com",
+  "connect-src 'self' https://api.github.com https://raw.githubusercontent.com",
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');

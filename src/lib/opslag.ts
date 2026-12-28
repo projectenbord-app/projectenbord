@@ -14,6 +14,8 @@ const VORM = `${VOOR}vorm:1`;
 const EIGEN = `${VOOR}eigen:2`; // 2: filmpjes boven 1 MB
 try { localStorage.removeItem(`${VOOR}eigen:1`); } catch { /* geen opslag */ }
 
+const GEDEELD = `${VOOR}gedeeld:1`;
+
 const lees = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }
 };
@@ -54,6 +56,19 @@ export function leesEigenStaat(): EigenStaat {
 }
 export function bewaarEigenStaat(s: EigenStaat): void {
   try { localStorage.setItem(EIGEN, JSON.stringify(s)); } catch { /* vol: de volgende keer opnieuw ophalen */ }
+}
+
+/** Welke projecten je de vorige keer deelde. null: nog nooit gedeeld. */
+export function leesGedeeld(): string[] | null {
+  try {
+    const l = JSON.parse(lees(GEDEELD) ?? 'null') as unknown;
+    return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : null;
+  } catch {
+    return null;
+  }
+}
+export function bewaarGedeeld(ids: string[]): void {
+  try { localStorage.setItem(GEDEELD, JSON.stringify(ids)); } catch { /* niet erg: volgende keer opnieuw kiezen */ }
 }
 
 export function leesCache(): Cache | null {

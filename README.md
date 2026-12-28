@@ -30,6 +30,14 @@ Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
 Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
 
+## Je bord delen
+
+Kies **Delen** naast **Instellingen**, vink aan wat je wilt laten zien en verstuur de link. Wie hem opent, ziet de titel, namen, kleuren en plaatjes en kan de apps openen, zonder token. Status, volgende stap en waarop je wacht gaan niet mee.
+
+- Alles zit in de link zelf, achter het hekje. Er wordt niets op een server gezet.
+- Plaatjes en beweging komen uit je openbare repositories. De naam daarvan staat dus in de link. Een privéproject deel je alleen als je het zelf aanvinkt, en dan zonder plaatje.
+- De link is een momentopname en kun je niet intrekken.
+
 ## Lokaal starten
 
 Nodig: Node.js 22 of nieuwer.

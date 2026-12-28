@@ -1,17 +1,19 @@
-import { maakProjecten, type Project } from './lib/bord';
+import { maakBord, maakProjecten, type Project } from './lib/bord';
 import { Beeldadressen, haalVormgeving, indexedDbKast, legeVormStaat } from './lib/beelden';
+import { DEEL, leesDeel, type GedeeldBord } from './lib/deel';
 import { eigenSleutel, filmSleutel, haalEigenBeelden, isActueel } from './lib/eigenbeeld';
 import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarEigenStaat, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesEigenStaat, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesSchrijftoken, leesStaat, leesToken, leesVormStaat, vergeetApparaat } from './lib/opslag';
 import { houdBij } from './ui/bijwerken';
 import { houdSchermAan } from './ui/scherm';
 import { voorbeeldData, voorbeeldRepos, voorbeeldVorm } from './lib/voorbeeld';
 import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgeving';
 import { openBeheer, openEigenProject, openIdee, vraagConflicten } from './ui/beheer';
 import { focusOp, openDetails, tekenBord, type Acties, type Vlak } from './ui/bord';
+import { gedeeldeVlakken, openDelen, type Deelbaar } from './ui/delen';
 import { openInstellingen, tekenWelkom } from './ui/instellingen';
 import { volgBeweging } from './ui/beweging';
 import { maakVoorbeeldbeelden } from './ui/voorbeeldbeeld';
@@ -27,6 +29,8 @@ const ideeKnop = id<HTMLButtonElement>('nieuw-idee');
 const beheerKnop = id<HTMLButtonElement>('beheren');
 const menuKnop = id<HTMLButtonElement>('menu');
 const gereedschap = id('gereedschap');
+const deelKnop = id<HTMLButtonElement>('delen');
+const naarBord = id<HTMLButtonElement>('naar-bord');
 
 const VERS = 5 * 60_000;
 const VOORBEELD = '#voorbeeld';
@@ -60,6 +64,9 @@ let proefBeelden = false;
 let detailVan: string | null = null;
 
 const inVoorbeeld = () => location.hash === VOORBEELD;
+const inDeel = () => location.hash.startsWith(DEEL);
+/** Het gedeelde bord dat nu open staat; `bord` is null zolang de link wordt gelezen of als die niet klopt. */
+let gedeeld: { hash: string; klaar: boolean; bord: GedeeldBord | null; vlakken: Vlak[] } | null = null;
 const proef = () => (proefData ??= voorbeeldData());
 const offline = () => !navigator.onLine;
 const uitleg = (e: unknown, anders: string) => (e instanceof GithubFout ? e.message : anders);
@@ -206,13 +213,52 @@ function tekenKop(): void {
   menuKnop.textContent = open ? 'Menu sluiten' : zoekveld.value.trim() ? 'Menu, zoeken staat aan' : 'Menu';
 }
 
+/** Kijkversie voor wie een link kreeg. Leest of toont niets van dit apparaat. */
+function tekenDeel(): void {
+  const hash = location.hash;
+  if (gedeeld?.hash !== hash) {
+    for (const v of gedeeld?.vlakken ?? []) for (const u of [v.beeld, v.film?.url]) if (u) URL.revokeObjectURL(u);
+    const mijn: NonNullable<typeof gedeeld> = (gedeeld = { hash, klaar: false, bord: null, vlakken: [] });
+    const bij = () => { if (gedeeld === mijn && inDeel()) teken(); };
+    void leesDeel(hash).then((b) => { mijn.klaar = true; mijn.bord = b; mijn.vlakken = b ? gedeeldeVlakken(b, bij) : []; bij(); });
+  }
+  const titel = gedeeld.bord?.titel ?? 'Projectenbord';
+  id('titel').textContent = titel;
+  melding.hidden = true;
+  bijgewerkt.textContent = '';
+  if (gedeeld.vlakken.length) { tekenBord({ doel: bord, vlakken: gedeeld.vlakken, zoek: '', vandaag: vandaag(), acties: { ...acties(), opslaan: 'nee' }, details: () => undefined }); return; }
+  const p = document.createElement('p');
+  p.className = 'leeg-bord';
+  p.textContent = gedeeld.klaar ? 'Deze link klopt niet of is niet helemaal gekopieerd. Vraag de afzender om een nieuwe.' : 'Bord openen…';
+  bord.replaceChildren(p);
+}
+
+function deelbaar(): Deelbaar[] {
+  const repos = cache ? reposUitCache(cache) : null, data = leesData(), eigenaar = eigenaarUitCache(cache);
+  if (!repos || !data || !eigenaar) return [];
+  const eerder = leesGedeeld(), openbaar = new Set(rijenUitCache(cache).filter((r) => r.prive === false).map((r) => r.naam));
+  return Object.values(maakBord(metVorm(maakProjecten(repos, data, vandaag())))).flat().map((v: Vlak): Deelbaar => {
+    const naam = v.id.startsWith('repo:') ? `${eigenaar}/${v.id.slice(5)}` : null, repo = naam && openbaar.has(naam) && eigenAdressen.van(eigenSleutel(naam)) ? naam : null;
+    const app = v.links.find((l) => l.tekst.startsWith('Open')) ?? null, { accent: _, ...stijl } = v.stijl;
+    return {
+      id: v.id, naam: v.naam, stijl, url: app?.url ?? null, repo, film: repo && v.film ? (v.film.soort.startsWith('video/') ? 'webm' : 'svg') : null,
+      prive: !(naam && openbaar.has(naam)), aan: eerder ? eerder.includes(v.id) : !!(naam && openbaar.has(naam) && app),
+    };
+  });
+}
+
 function teken(): void {
+  const kijk = inDeel();
+  for (const n of ['gereedschap', 'menu']) id(n).hidden = kijk;
+  naarBord.hidden = !kijk || !token;
+  if (kijk) { ideeKnop.hidden = true; tekenDeel(); return; }
   const voorbeeld = inVoorbeeld();
   const repos = voorbeeld ? voorbeeldRepos() : cache ? reposUitCache(cache) : null;
   const data = leesData();
   const projecten: Project[] | null = repos && data ? maakProjecten(repos, data, vandaag()) : null;
   const a = acties();
   id('zoekvak').hidden = !projecten;
+  deelKnop.hidden = voorbeeld || !projecten?.length;
   ideeKnop.hidden = beheerKnop.hidden = a.opslaan === 'nee';
   ideeKnop.disabled = beheerKnop.disabled = a.opslaan === 'uit';
   vernieuwKnop.hidden = !voorbeeld && !token;
@@ -235,7 +281,7 @@ function teken(): void {
 }
 
 async function ververs(): Promise<void> {
-  if (!token || bezig || inVoorbeeld() || offline() || Date.now() < limietTot) return;
+  if (!token || bezig || inVoorbeeld() || inDeel() || offline() || Date.now() < limietTot) return;
   const mijn = ronde;
   bezig = true;
   info = null;
@@ -321,6 +367,8 @@ id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog
   leestoken: token !== null, schrijftoken: schrijftoken !== null, wachtend: !!opslag?.staat.wachtend,
   vormgeving: [vormMelding, eigenMelding].filter(Boolean).join(' ') || null, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
 }));
+deelKnop.addEventListener('click', () => openDelen(dialoog, vorm.titel ?? 'Mijn projecten', deelbaar(), bewaarGedeeld));
+naarBord.addEventListener('click', () => { location.hash = ''; });
 const eigenProject = () => { const d = leesData(); if (d) openEigenProject(dialoog, d, null, wijzig); };
 ideeKnop.addEventListener('click', () => openIdee(dialoog, wijzig, eigenProject));
 beheerKnop.addEventListener('click', () => {
@@ -367,7 +415,7 @@ zorgVoorProefbeelden();
 volgSnelkoppeling();
 volgBeweging();
 // Offline of nog niet ververst: alvast de bewaarde beelden tonen.
-houdSchermAan();
+if (!inDeel()) houdSchermAan();
 void kast.alles().then((alles) => {
   if (ronde !== 0 || !alles.size) return;
   adressen.vul(new Map([...alles].filter(([naam, b]) => vormStaat.lijst[naam]?.sha === b.sha)));

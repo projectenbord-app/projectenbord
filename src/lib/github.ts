@@ -14,7 +14,7 @@ export class GithubFout extends Error {
   }
 }
 
-interface RepoRij { naam: string; url: string; pushedAt: string }
+interface RepoRij { naam: string; url: string; pushedAt: string; prive?: boolean }
 
 /** Antwoorden met ETag, zodat een ongewijzigd antwoord (304) de limiet niet raakt. */
 export interface Cache {
@@ -72,7 +72,7 @@ function leesRijen(json: unknown): RepoRij[] {
     const url = typeof r['html_url'] === 'string' ? veiligeUrl(r['html_url']) : null;
     if (typeof r['name'] !== 'string' || typeof r['full_name'] !== 'string' || !url) continue;
     if (r['fork'] === true || r['archived'] === true || r['name'] === DATA_REPO) continue;
-    rijen.push({ naam: r['full_name'], url, pushedAt: String(r['pushed_at'] ?? '') });
+    rijen.push({ naam: r['full_name'], url, pushedAt: String(r['pushed_at'] ?? ''), prive: r['private'] !== false });
   }
   return rijen;
 }
@@ -82,7 +82,7 @@ async function haalPaginas(haal: Haal, token: string, oud: Cache | null): Promis
   for (let n = 1; n <= 10; n++) {
     const vorige = oud?.paginas[n - 1];
     const r = await vraag(haal, token, `/user/repos?affiliation=owner&sort=full_name&per_page=${PER_PAGINA}&page=${n}`,
-      { etag: vorige?.etag });
+      { etag: vorige?.rijen.every((x) => x.prive !== undefined) ? vorige.etag : null }); // oudere versies bewaarden niet of iets privé is
     let pagina: Cache['paginas'][number];
     if (r.status === 304 && vorige) pagina = vorige;
     else if (r.status === 403 || r.status === 404) {
@@ -120,7 +120,7 @@ export async function haalAlles(token: string, oud: Cache | null, haal: Haal = (
 
 export const eigenaarUitCache = (c: Cache | null): string | null => c?.paginas[0]?.rijen[0]?.naam.split('/')[0] ?? null;
 
-export const rijenUitCache = (c: Cache | null): { naam: string; pushedAt: string }[] => c?.paginas.flatMap((p) => p.rijen) ?? [];
+export const rijenUitCache = (c: Cache | null): RepoRij[] => c?.paginas.flatMap((p) => p.rijen) ?? [];
 
 export const reposUitCache = (c: Cache): RepoGegevens[] =>
   c.paginas.flatMap((p) => p.rijen).map((r) => {
