@@ -128,6 +128,10 @@ input, select {
 /* Beweging bij aanwijzen: `leeft` staat op het vlak zolang dat duurt. */
 .lijst .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s; }
 .leeft .lijst .film.klaar { opacity: 1; }
+/* Een tekening bij een icoon mag hoger zijn dan het icoon: wat eronder komt, valt door tot de onderrand van het vlak. */
+.icoon > img { border-radius: inherit; }
+.icoon:has(> .film) { overflow: visible; }
+.icoon > img.film { bottom: auto; height: auto; }
 .streepjes::after { content: ''; position: absolute; left: -6px; right: -6px; top: 0; height: 6px; border-radius: 3px; background: #ff0d0d; box-shadow: 0 0 0 2px rgba(255, 235, 225, 0.75), 0 0 22px 9px rgba(255, 0, 0, 0.6); opacity: 0; transition: opacity 0.2s; }
 .leeft .streepjes::after { opacity: 1; animation: scan 1.3s ease-in-out infinite alternate; }
 @keyframes scan { from { top: 6%; } to { top: 86%; } }
