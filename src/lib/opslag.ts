@@ -1,0 +1,75 @@
+import type { Staat } from './dataopslag';
+import { leesData, schrijfData } from './data';
+import type { Cache } from './github';
+
+// Andere sites op hetzelfde adres delen deze opslag. Gebruik daarom altijd het voorvoegsel.
+const VOOR = 'projectenbord:';
+const LEESTOKEN = `${VOOR}leestoken`;
+const SCHRIJFTOKEN = `${VOOR}schrijftoken`;
+const DATA = `${VOOR}data:1:`;
+const CACHE = `${VOOR}cache:1`;
+
+const lees = (k: string): string | null => {
+  try { return localStorage.getItem(k); } catch { return null; }
+};
+
+export const leesToken = () => lees(LEESTOKEN);
+
+export const leesSchrijftoken = () => lees(SCHRIJFTOKEN);
+export const bewaarSchrijftoken = (t: string) => localStorage.setItem(SCHRIJFTOKEN, t);
+
+/** Een ander token kan een ander account zijn, dus de cache gaat mee weg. */
+export function bewaarToken(token: string): void {
+  localStorage.setItem(LEESTOKEN, token);
+  localStorage.removeItem(CACHE);
+}
+
+export function leesCache(): Cache | null {
+  try {
+    const c = JSON.parse(lees(CACHE) ?? 'null') as Cache | null;
+    return c && Array.isArray(c.paginas) && c.paginas.every((p) => Array.isArray(p.rijen)) && c.statussen ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+export function bewaarCache(c: Cache): void {
+  try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch { /* vol: het bord werkt dan zonder cache */ }
+}
+
+/** Per account, zodat wachtende wijzigingen een nieuw token overleven. */
+export function leesStaat(eigenaar: string): Staat {
+  const leeg: Staat = { server: null, wachtend: null };
+  try {
+    const s = JSON.parse(lees(DATA + eigenaar) ?? 'null') as { server?: { sha: string | null; etag: string | null; data: string }; basis?: string; onze?: string } | null;
+    if (!s) return leeg;
+    const d = s.server && leesData(s.server.data), basis = s.basis && leesData(s.basis), onze = s.onze && leesData(s.onze);
+    return { server: d ? { sha: s.server!.sha, etag: s.server!.etag, data: d } : null, wachtend: basis && onze ? { basis, onze } : null };
+  } catch {
+    return leeg;
+  }
+}
+
+/** false als de browser het niet kon bewaren. */
+export function bewaarStaat(eigenaar: string, s: Staat): boolean {
+  try {
+    localStorage.setItem(DATA + eigenaar, JSON.stringify({
+      ...(s.server ? { server: { ...s.server, data: schrijfData(s.server.data) } } : {}),
+      ...(s.wachtend ? { basis: schrijfData(s.wachtend.basis), onze: schrijfData(s.wachtend.onze) } : {}),
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function vergeetApparaat(): void {
+  for (const k of Object.keys(localStorage)) if (k.startsWith(VOOR)) localStorage.removeItem(k);
+}
+
+/** null als het goed is, anders wat er mis is. */
+export function tokenProbleem(t: string): string | null {
+  if (/^gh[pousr]_/.test(t)) return 'Dit is geen fine-grained token. Maak een fine-grained token aan; dat begint met github_pat_.';
+  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(t)) return 'Dit lijkt geen volledig token. Een fine-grained token begint met github_pat_.';
+  return null;
+}
