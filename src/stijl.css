@@ -220,7 +220,7 @@ input, select {
 @media (prefers-reduced-motion: no-preference) {
   button, .knop { transition: background-color 0.12s; }
   .telefoon { transition: transform 0.35s; }
-  .vlak:is(:hover, .leeft) .telefoon { transform: translateY(-14px) rotate(2deg); }
+  .vlak:is(:hover, .leeft) .telefoon { transform: translateY(-3px) rotate(2deg); }
 }
 
 /* Welkom, vensters en formulieren */
