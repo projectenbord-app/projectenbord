@@ -125,6 +125,12 @@ input, select {
   background:
     repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 14px, currentColor 14px 17px, transparent 17px 22px, currentColor 22px 34px, transparent 34px 39px, currentColor 39px 42px, transparent 42px 52px);
 }
+/* Beweging bij aanwijzen: `leeft` staat op het vlak zolang dat duurt. */
+.lijst .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s; }
+.leeft .lijst .film.klaar { opacity: 1; }
+.streepjes::after { content: ''; position: absolute; left: -6px; right: -6px; top: 0; height: 6px; border-radius: 3px; background: #ff0d0d; box-shadow: 0 0 0 2px rgba(255, 235, 225, 0.75), 0 0 22px 9px rgba(255, 0, 0, 0.6); opacity: 0; transition: opacity 0.2s; }
+.leeft .streepjes::after { opacity: 1; animation: scan 1.3s ease-in-out infinite alternate; }
+@keyframes scan { from { top: 6%; } to { top: 86%; } }
 .is-vullend .beeld { position: absolute; z-index: -1; inset: 0; margin: 0; }
 .vullend { inset: 0; }
 .vullend img { object-position: center; }
@@ -196,7 +202,7 @@ input, select {
 @media (prefers-reduced-motion: no-preference) {
   button, .knop { transition: background-color 0.12s; }
   .telefoon { transition: transform 0.35s; }
-  .vlak:hover .telefoon { transform: translateY(-14px) rotate(2deg); }
+  .vlak:is(:hover, .leeft) .telefoon { transform: translateY(-14px) rotate(2deg); }
 }
 
 /* Welkom, vensters en formulieren */

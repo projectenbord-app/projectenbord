@@ -1,6 +1,6 @@
 import { maakProjecten, type Project } from './lib/bord';
 import { Beeldadressen, haalVormgeving, indexedDbKast, legeVormStaat } from './lib/beelden';
-import { eigenSleutel, haalEigenBeelden, isEigenSleutel } from './lib/eigenbeeld';
+import { eigenSleutel, filmSleutel, haalEigenBeelden, isActueel } from './lib/eigenbeeld';
 import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
@@ -13,6 +13,7 @@ import { legeVormgeving, leesVormgeving, type Vormgeving } from './lib/vormgevin
 import { openBeheer, openEigenProject, openIdee, vraagConflicten } from './ui/beheer';
 import { focusOp, openDetails, tekenBord, type Acties, type Vlak } from './ui/bord';
 import { openInstellingen, tekenWelkom } from './ui/instellingen';
+import { volgBeweging } from './ui/beweging';
 import { maakVoorbeeldbeelden } from './ui/voorbeeldbeeld';
 
 const id = <T extends HTMLElement>(naam: string) => document.getElementById(naam) as T;
@@ -140,7 +141,8 @@ function metVorm(projecten: Project[]): Vlak[] {
   const eigenaar = inVoorbeeld() ? null : eigenaarUitCache(cache);
   return projecten.map((p) => {
     const { naam, beeld, ...stijl } = v.projecten.get(p.id) ?? {};
-    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: (eigenaar && p.id.startsWith('repo:') ? eigenAdressen.van(eigenSleutel(`${eigenaar}/${p.id.slice(5)}`)) : null) ?? a.van(beeld) };
+    const repo = eigenaar && p.id.startsWith('repo:') ? `${eigenaar}/${p.id.slice(5)}` : null;
+    return { ...p, ...(naam ? { naam, zoeknaam: p.naam } : {}), stijl, beeld: (repo && eigenAdressen.van(eigenSleutel(repo))) || a.van(beeld), film: repo ? eigenAdressen.met(filmSleutel(repo)) : null };
   });
 }
 
@@ -363,12 +365,13 @@ window.addEventListener('hashchange', volgSnelkoppeling);
 teken();
 zorgVoorProefbeelden();
 volgSnelkoppeling();
+volgBeweging();
 // Offline of nog niet ververst: alvast de bewaarde beelden tonen.
 houdSchermAan();
 void kast.alles().then((alles) => {
   if (ronde !== 0 || !alles.size) return;
   adressen.vul(new Map([...alles].filter(([naam, b]) => vormStaat.lijst[naam]?.sha === b.sha)));
-  eigenAdressen.vul(new Map([...alles].filter(([s, b]) => isEigenSleutel(s) && eigenStaat[s.slice(eigenSleutel('').length)]?.sha === b.sha)));
+  eigenAdressen.vul(new Map([...alles].filter(([s, b]) => isActueel(eigenStaat, s, b.sha))));
   teken();
 }).catch(() => undefined);
 void ververs();

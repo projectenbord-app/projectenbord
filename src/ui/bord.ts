@@ -4,6 +4,7 @@ import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
 import { verdeel, type Breedte } from '../lib/verdeling';
 import { kleurenVoor, type Vorm } from '../lib/vormgeving';
+import { laatLeven } from './beweging';
 import { el, knop } from './dom';
 
 export interface Acties {
@@ -14,7 +15,7 @@ export interface Acties {
   bewerk(p: Project): void;
 }
 /** Een project met de vormgeving die erbij hoort. `beeld` is een blob-adres. */
-export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null }
+export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null; film?: { url: string; soort: string } | null }
 
 const hoofdletter = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -113,6 +114,7 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
     vlak.style.setProperty('--vlak', k.achtergrond);
     vlak.style.setProperty('--tekst', k.tekst);
     vlak.style.setProperty('--accent', k.accent);
+    laatLeven(vlak, p.beeld && p.stijl.vorm !== 'streepjes' ? p.film ?? null : null);
   }
   return vlak;
 }

@@ -125,13 +125,13 @@ export async function haalVormgeving(o: {
 
 /** Houdt per beeld één adres bij. `ruimOp` geeft oude adressen pas vrij nadat het bord opnieuw is getekend. */
 export class Beeldadressen {
-  private nu = new Map<string, { sha: string; url: string }>();
+  private nu = new Map<string, { sha: string; url: string; soort: string }>();
   private oud: string[] = [];
   zet(beelden: Beelden): void {
     const nieuw: typeof this.nu = new Map();
     for (const [naam, b] of beelden) {
       const had = this.nu.get(naam);
-      nieuw.set(naam, had?.sha === b.sha ? had : { sha: b.sha, url: URL.createObjectURL(b.blob) });
+      nieuw.set(naam, had?.sha === b.sha ? had : { sha: b.sha, url: URL.createObjectURL(b.blob), soort: b.blob.type });
     }
     for (const [naam, h] of this.nu) if (nieuw.get(naam) !== h) this.oud.push(h.url);
     this.nu = nieuw;
@@ -139,5 +139,6 @@ export class Beeldadressen {
   /** Voor de bewaarde beelden bij het starten: overschrijft niets wat al nieuwer is. */
   vul(beelden: Beelden): void { if (!this.nu.size) this.zet(beelden); }
   ruimOp(): void { for (const u of this.oud.splice(0)) URL.revokeObjectURL(u); }
+  met(naam: string): { url: string; soort: string } | null { return this.nu.get(naam) ?? null; }
   van(naam: string | undefined): string | null { return (naam && this.nu.get(naam)?.url) || null; }
 }

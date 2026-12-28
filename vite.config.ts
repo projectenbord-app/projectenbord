@@ -9,6 +9,7 @@ const CSP = [
   "style-src 'self'",
   "font-src 'self'",
   "img-src 'self' blob:",
+  "media-src blob:",
   "manifest-src 'self'",
   "worker-src 'self'",
   "connect-src 'self' https://api.github.com",
