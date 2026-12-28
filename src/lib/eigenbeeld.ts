@@ -5,7 +5,7 @@ import { vraag, type Haal } from './github';
 export const EIGEN_BESTAND = 'bord.webp';
 /** Beweging bij aanwijzen: een filmpje of een bewegende tekening. Het eerste dat bestaat telt. */
 export const BEWEGING = ['bord.webm', 'bord.svg'] as const;
-export const MAX_FILM = 1_000_000; // meer geeft GitHub niet in één antwoord
+export const MAX_FILM = 4_000_000;
 const MAX_TEKENING = 100_000;
 const VOOR = 'eigen:';
 /** De dubbele punt kan niet in een gewone beeldnaam, dus deze sleutels botsen nooit. */
@@ -23,10 +23,12 @@ export function isActueel(staat: EigenStaat, sleutel: string, sha: string): bool
   return (film ? staat[naam]?.film : staat[naam]?.sha) === sha;
 }
 
-interface Bestand { sha: string; bytes: Uint8Array | null }
+interface Bestand { sha: string; bytes: Uint8Array | null; los?: true }
 function leesBestand(json: unknown, max = MAX_BEELD): Bestand | null {
   const j = json as Record<string, unknown> | null;
   if (!j || j['type'] !== 'file' || typeof j['sha'] !== 'string') return null;
+  // Boven 1 MB geeft GitHub alleen de gegevens; de inhoud komt dan uit een tweede vraag.
+  if (typeof j['size'] === 'number' && j['size'] <= max && j['encoding'] === 'none') return { sha: j['sha'], bytes: null, los: true };
   if (typeof j['size'] !== 'number' || j['size'] > max || j['encoding'] !== 'base64' || typeof j['content'] !== 'string') return { sha: j['sha'], bytes: null };
   try { return { sha: j['sha'], bytes: Uint8Array.from(atob(j['content'].replace(/\s/g, '')), (c) => c.charCodeAt(0)) }; } catch { return { sha: j['sha'], bytes: null }; }
 }
@@ -53,14 +55,21 @@ export async function haalEigenBeelden(o: {
   };
   const haalFilm = async (naam: string, pad: string, had: Beeld | undefined, oud: string | null | undefined): Promise<{ film?: string | null; mis?: true; push?: string }> => {
     const sleutel = filmSleutel(naam);
+    const opnieuw = () => { // het plaatje is er wel; de beweging volgende keer opnieuw
+      if (had && oud === had.sha) beelden.set(sleutel, had);
+      return { push: '', ...(oud === undefined ? {} : { film: oud }) };
+    };
     for (const bestand of BEWEGING) {
       const r = await vraag(haal, o.token, `/repos/${pad}/contents/${bestand}`);
       if (r.status === 404) continue;
-      if (!r.ok) { // het plaatje is er wel; de beweging volgende keer opnieuw
-        if (had && oud === had.sha) beelden.set(sleutel, had);
-        return { push: '', ...(oud === undefined ? {} : { film: oud }) };
-      }
+      if (!r.ok) return opnieuw();
       const b = leesBestand(await r.json().catch(() => null), MAX_FILM);
+      if (b?.los) {
+        if (had?.sha === b.sha) { beelden.set(sleutel, had); return { film: b.sha }; }
+        const vol = await vraag(haal, o.token, `/repos/${pad}/git/blobs/${encodeURIComponent(b.sha)}`, { accept: 'application/vnd.github.raw+json' });
+        if (!vol.ok) return opnieuw();
+        b.bytes = new Uint8Array(await vol.arrayBuffer());
+      }
       const soort = b?.bytes ? filmsoort(bestand, b.bytes) : null;
       if (!b?.bytes || !soort) return { film: null, mis: true };
       if (had?.sha === b.sha) beelden.set(sleutel, had);

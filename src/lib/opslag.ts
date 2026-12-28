@@ -11,7 +11,8 @@ const SCHRIJFTOKEN = `${VOOR}schrijftoken`;
 const DATA = `${VOOR}data:1:`;
 const CACHE = `${VOOR}cache:1`;
 const VORM = `${VOOR}vorm:1`;
-const EIGEN = `${VOOR}eigen:1`;
+const EIGEN = `${VOOR}eigen:2`; // 2: filmpjes boven 1 MB
+try { localStorage.removeItem(`${VOOR}eigen:1`); } catch { /* geen opslag */ }
 
 const lees = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }

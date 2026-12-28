@@ -12,6 +12,7 @@ function maakKast(): Kast & { inhoud: Beelden } {
 function server(antwoorden: Record<string, unknown>) {
   const gevraagd: string[] = [];
   const haal = (async (u: string | URL | Request) => {
+    if (String(u).includes('/git/blobs/')) { const b = antwoorden[String(u).split('/').pop()!]; return b ? new Response(Uint8Array.from(b as number[])) : new Response('{}', { status: 502 }); }
     const [repo, pad] = String(u).split('/repos/')[1]!.split('/contents/') as [string, string];
     const naam = pad === 'bord.webp' ? repo : `${repo}:${pad.split('.')[1]}`;
     if (pad === 'bord.webp') gevraagd.push(naam);
@@ -94,6 +95,15 @@ describe('beeld uit het project zelf', () => {
       const twee = await haalEigenBeelden({ token: 't', repos: [repo('a')], oud: u.staat, kast, haal: server({}).haal });
       expect(twee.beelden.get(F('a'))?.sha).toBe('f1');
       expect(kast.inhoud.has(F('b'))).toBe(false);
+    });
+    test('een groot filmpje komt uit een tweede vraag', async () => {
+      const kast = maakKast(), groot = bestand('groot1', [], { size: 2_500_000, encoding: 'none', content: '' });
+      const mis = await haalEigenBeelden({ token: 't', repos: [repo('a')], oud: {}, kast, haal: server({ 'ik/a': bestand('1'), 'ik/a:webm': groot }).haal });
+      expect([mis.beelden.has(F('a')), mis.melding]).toEqual([false, null]);
+      const u = await haalEigenBeelden({ token: 't', repos: [repo('a')], oud: mis.staat, kast, haal: server({ 'ik/a': bestand('1'), 'ik/a:webm': groot, groot1: WEBM }).haal });
+      expect(u.beelden.get(F('a'))?.blob.size).toBe(WEBM.length);
+      const drie = await haalEigenBeelden({ token: 't', repos: [repo('a', '2')], oud: u.staat, kast, haal: server({ 'ik/a': bestand('1'), 'ik/a:webm': groot }).haal });
+      expect(drie.beelden.get(F('a'))?.sha).toBe('groot1'); // zelfde filmpje: niet nog eens ophalen
     });
     test('kijkt één keer opnieuw als een oudere versie nog geen beweging kende', async () => {
       const kast = maakKast();
