@@ -1,10 +1,12 @@
 # Projectenbord
 
+**[Open het bord](https://projectenbord-app.github.io/projectenbord/)**
+
 Een persoonlijk bord dat de `STATUS.md` van je eigen GitHub-repositories toont. Statische webapp zonder server: de browser praat rechtstreeks met de GitHub API.
 
 ## Op je telefoon zetten
 
-Open het adres van het bord op je telefoon.
+Open [het bord](https://projectenbord-app.github.io/projectenbord/) op je telefoon.
 
 - **Android (Chrome):** menu ⋮ → **App installeren** of **Toevoegen aan startscherm**.
 - **iPhone (Safari):** **Deel** → **Zet op beginscherm**.
