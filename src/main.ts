@@ -32,7 +32,6 @@ const gereedschap = id('gereedschap');
 const deelKnop = id<HTMLButtonElement>('delen');
 const naarBord = id<HTMLButtonElement>('naar-bord');
 
-const VERS = 5 * 60_000;
 const VOORBEELD = '#voorbeeld';
 let token = leesToken();
 let schrijftoken = leesSchrijftoken();
@@ -359,8 +358,10 @@ function vergeet(): void {
   });
 }
 
+const nieuweVersie = import.meta.env.PROD ? houdBij() : () => false;
 vernieuwKnop.addEventListener('click', () => {
   if (inVoorbeeld()) location.hash = '';
+  else if (nieuweVersie() && !slaatOp && !opslag?.staat.wachtend) location.reload(); // haalt ook de gegevens op
   else void ververs();
 });
 id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog, {
@@ -394,12 +395,12 @@ function zorgVoorProefbeelden(): void {
 }
 window.addEventListener('hashchange', zorgVoorProefbeelden);
 window.addEventListener('hashchange', () => { info = null; proefData = null; bord.replaceChildren(); teken(); void ververs(); });
-window.addEventListener('online', () => { teken(); void ververs(); });
+// Vanzelf wordt er niets ververst, behalve om een wijziging te versturen die nog wachtte op internet.
+window.addEventListener('online', () => { teken(); if (opslag?.staat.wachtend) void ververs(); });
 window.addEventListener('offline', teken);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   teken(); // de dag kan zijn veranderd
-  if (Date.now() - (cache?.opgehaaldOp ?? 0) > VERS) void ververs();
 });
 
 /** Snelkoppeling van het app-icoon: meteen een idee invoeren. */
@@ -423,9 +424,3 @@ void kast.alles().then((alles) => {
   teken();
 }).catch(() => undefined);
 void ververs();
-// Het scherm blijft aan, dus een open bord moet ook zonder aanraking verse gegevens tonen.
-window.setInterval(() => { if (document.visibilityState === 'visible') void ververs(); }, VERS);
-/** Niet herladen tijdens invoer, een open venster, opslaan of het voorbeeld. */
-const magHerladen = () => !slaatOp && !opslag?.staat.wachtend && !inVoorbeeld() && !document.querySelector('dialog[open]')
-  && ![...document.querySelectorAll('input')].some((i) => i.value !== '');
-if (import.meta.env.PROD) houdBij(magHerladen);
