@@ -172,13 +172,15 @@ describe('apparaat wissen', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
   const vol = () => maakKast(new Map([['a.png', { sha: '1', blob: new Blob([]) }]]));
 
+  const geenKopie = { lees: async () => null, zet: async () => undefined, wis: async () => undefined };
+
   test('wist tokens, vormgeving en beelden, maar niets van andere apps', async () => {
     const doel = nepOpslag(), kast = vol();
     doel['andere-app'] = 'blijft';
     bewaarToken('github_pat_x', kast);
     bewaarVormStaat({ ...legeVormStaat(), tekst: '{}' });
     kast.inhoud.set('b.png', { sha: '1', blob: new Blob([]) });
-    expect(await vergeetApparaat(kast)).toBe(true);
+    expect(await vergeetApparaat(kast, geenKopie)).toBe(true);
     expect(Object.keys(doel)).toEqual(['andere-app']);
     expect(kast.inhoud.size).toBe(0);
   });
@@ -192,7 +194,7 @@ describe('apparaat wissen', () => {
   });
   test('meldt het als de beelden niet gewist konden worden', async () => {
     nepOpslag();
-    expect(await vergeetApparaat({ ...maakKast(), wis: async () => { throw new Error(); } })).toBe(false);
+    expect(await vergeetApparaat({ ...maakKast(), wis: async () => { throw new Error(); } }, geenKopie)).toBe(false);
   });
 });
 

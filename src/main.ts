@@ -6,7 +6,8 @@ import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { DATA_REPO, eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarGroepsweergave, bewaarPcBestanden, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVoorstelStaat, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesGroepsweergave, leesPcBestanden, leesSchrijftoken, leesStaat, leesToken, leesVoorstelStaat, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarGroepsweergave, bewaarKopie, bewaarPcBestanden, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVoorstelStaat, bewaarVormStaat, herstelCodes, leesCache, leesEigenStaat, leesGedeeld, leesGroepsweergave, leesPcBestanden, leesSchrijftoken, leesStaat, leesToken, leesVoorstelStaat, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { indexedDbKluis } from './lib/kluis';
 import { bestandLink, leesPcLink } from './lib/pcbestand';
 import { houdBij } from './ui/bijwerken';
 import { bijIngedrukt } from './ui/ingedrukt';
@@ -52,6 +53,7 @@ let opslag: Dataopslag | null = null;
 let opslagVan: string | null = null;
 let proefData: Data | null = null;
 const kast = indexedDbKast();
+const kluis = indexedDbKluis();
 const adressen = new Beeldadressen();
 const eigenAdressen = new Beeldadressen();
 const proefAdressen = new Beeldadressen();
@@ -371,9 +373,13 @@ function opnieuw(): void {
   if (inVoorbeeld()) history.replaceState(null, '', location.pathname);
 }
 
+/** Chrome kan dit eerst weigeren en later wel toestaan, dus het bord vraagt het elke keer opnieuw. */
+function vraagBlijvend(): void { void navigator.storage?.persist?.().catch(() => false); }
+
 function nieuwToken(t: string): void {
   bewaarToken(t, kast);
-  void navigator.storage?.persist?.().catch(() => false);
+  void bewaarKopie(kluis);
+  vraagBlijvend();
   token = t;
   bediening = true; // meteen verder kunnen met Instellingen
   opnieuw();
@@ -385,6 +391,7 @@ async function nieuwSchrijftoken(t: string): Promise<void> {
   if (!eigenaar) throw new Error('Haal eerst je projecten op met het leestoken.');
   await controleerDataRepo(t, eigenaar);
   bewaarSchrijftoken(t);
+  void bewaarKopie(kluis);
   schrijftoken = t;
   opslagFout = null;
   teken();
@@ -392,7 +399,7 @@ async function nieuwSchrijftoken(t: string): Promise<void> {
 }
 
 function vergeet(): void {
-  const gewist = vergeetApparaat(kast);
+  const gewist = vergeetApparaat(kast, kluis);
   token = schrijftoken = null;
   zoekveld.value = '';
   opnieuw();
@@ -402,7 +409,7 @@ function vergeet(): void {
   eigenAdressen.ruimOp();
   void gewist.then((goed) => {
     if (goed) return;
-    info = 'De tokens zijn gewist, maar de opgeslagen beelden niet. Wis de sitegegevens in je browser.';
+    info = 'Niet alles kon worden gewist. Wis de sitegegevens in je browser.';
     teken();
   });
 }
@@ -495,3 +502,13 @@ void kast.alles().then((alles) => {
   teken();
 }).catch(() => undefined);
 void ververs();
+// Is de browser de tokens kwijt, dan staan ze nog op de tweede plek.
+const bijStart = ronde;
+void herstelCodes(kluis, () => bijStart === ronde).then((c) => {
+  if (token || c) vraagBlijvend();
+  if (!c || bijStart !== ronde) return;
+  token = c.lees;
+  schrijftoken = c.schrijf;
+  teken();
+  void ververs();
+}).catch(() => undefined);

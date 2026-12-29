@@ -180,7 +180,7 @@ Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nod
 
 ## Veiligheid
 
-- De tokens staan alleen in de browseropslag en gaan alleen naar `api.github.com`.
+- De tokens staan alleen in de browseropslag en gaan alleen naar `api.github.com`. Ze staan daar op twee plekken (localStorage en IndexedDB): is de ene leeg, dan herstelt het bord ze vanuit de andere. **Vergeet dit apparaat** wist beide.
 - De build heeft een strikte Content Security Policy zonder externe bronnen.
 - Sites op hetzelfde adres (zoals alle GitHub Pages-sites van één account) delen browseropslag. Publiceer het bord daarom op een eigen adres.
 - Inhoud van `vormgeving.json` en de beelden wordt gecontroleerd voordat het bord die gebruikt. Beelden staan in IndexedDB; **Vergeet dit apparaat** wist ze ook.

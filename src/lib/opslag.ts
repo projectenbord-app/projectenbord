@@ -3,12 +3,15 @@ import { leesData, schrijfData } from './data';
 import type { Cache } from './github';
 import type { EigenStaat } from './eigenbeeld';
 import { legeVormStaat, type Kast, type VormStaat } from './beelden';
+import { vulAan, type Codes, type Kluis } from './kluis';
 import { legeVoorstelStaat, type VoorstelStaat } from './voorstellen';
 
 // Andere sites op hetzelfde adres delen deze opslag. Gebruik daarom altijd het voorvoegsel.
 const VOOR = 'projectenbord:';
 const LEESTOKEN = `${VOOR}leestoken`;
 const SCHRIJFTOKEN = `${VOOR}schrijftoken`;
+/** Staat er zolang de tweede kopie na 'Vergeet dit apparaat' nog niet zeker gewist is. */
+const VERGETEN = `${VOOR}vergeten`;
 const DATA = `${VOOR}data:1:`;
 const CACHE = `${VOOR}cache:1`;
 const VORM = `${VOOR}vorm:1`;
@@ -146,10 +149,41 @@ export function bewaarStaat(eigenaar: string, s: Staat): boolean {
   }
 }
 
-/** false als de beelden niet gewist konden worden. */
-export async function vergeetApparaat(kast: Kast): Promise<boolean> {
+/** false als de beelden of de tweede kopie van de tokens niet gewist konden worden. */
+export async function vergeetApparaat(kast: Kast, kluis: Kluis): Promise<boolean> {
   for (const k of Object.keys(localStorage)) if (k.startsWith(VOOR)) localStorage.removeItem(k);
-  return kast.wis().then(() => true, () => false);
+  try { localStorage.setItem(VERGETEN, '1'); } catch { /* dan alleen het wissen zelf */ }
+  const [beelden, codes] = await Promise.all([kast.wis().then(() => true, () => false), wisKopie(kluis)]);
+  return beelden && codes;
+}
+
+async function wisKopie(kluis: Kluis): Promise<boolean> {
+  try { await kluis.wis(); } catch { return false; }
+  localStorage.removeItem(VERGETEN);
+  return true;
+}
+
+/** Zet de tokens van nu ook op de tweede plek. Lukt dat niet, dan werkt het bord gewoon door. */
+export async function bewaarKopie(kluis: Kluis): Promise<void> {
+  const c: Codes = { lees: leesToken(), schrijf: leesSchrijftoken() };
+  if (!c.lees) return;
+  await kluis.zet(c).then(() => localStorage.removeItem(VERGETEN)).catch(() => undefined);
+}
+
+/** Bij het openen: ontbrekende tokens terughalen en de kopie bijwerken. `geldig` wordt false als er intussen iets is ingevoerd of gewist. */
+export async function herstelCodes(kluis: Kluis, geldig: () => boolean): Promise<Codes | null> {
+  if (lees(VERGETEN)) { await wisKopie(kluis); if (geldig()) await bewaarKopie(kluis); return null; }
+  const kopie = await kluis.lees().catch(() => null);
+  if (!geldig() || lees(VERGETEN)) return null;
+  const nu: Codes = { lees: leesToken(), schrijf: leesSchrijftoken() };
+  const heel = vulAan(nu, kopie, (t) => !tokenProbleem(t));
+  const hersteld = heel.lees !== nu.lees || heel.schrijf !== nu.schrijf;
+  try {
+    if (heel.lees && !nu.lees) localStorage.setItem(LEESTOKEN, heel.lees);
+    if (heel.schrijf && !nu.schrijf) localStorage.setItem(SCHRIJFTOKEN, heel.schrijf);
+  } catch { /* dan alleen deze keer */ }
+  if (heel.lees && (heel.lees !== kopie?.lees || heel.schrijf !== kopie.schrijf)) await kluis.zet(heel).catch(() => undefined);
+  return hersteld && geldig() ? heel : null;
 }
 
 /** null als het goed is, anders wat er mis is. */
