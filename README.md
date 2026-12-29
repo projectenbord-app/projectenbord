@@ -168,7 +168,7 @@ Wacht op: niets
 - **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt. De eerste is de grootste tegel, de tweede de op één na grootste. Daarna volgen Ook bezig, Status ontbreekt, Pauze, Ideeën en Klaar.
 - Tik op een vlak om de live app te openen, of de details als die er niet is. De knop met drie puntjes opent altijd de details.
 - Na 30 dagen zonder werk vraagt het bord bij `bezig`: doorgaan, pauzeren of stoppen? Pauzeren en stoppen gaan voor op `STATUS.md`, totdat `laatst_gewerkt` later is dan de dag van je keuze. Doorgaan verbergt de vraag 30 dagen.
-- **Groepen** zet bij elkaar wat bij elkaar hoort: elke groep is een blok waarin elk project zijn eigen vlak houdt. De groep met het urgentste project staat bovenaan, projecten zonder groep staan onderaan bij Overig. Met de knop **Normale indeling** of **Groepen** in het menu wissel je; elk apparaat onthoudt zijn eigen keuze. Groepen maak je bij **Beheren**.
+- **Groepen** zet bij elkaar wat bij elkaar hoort: elke groep is een blok waarin elk project zijn eigen vlak houdt. De groep met het urgentste project staat bovenaan, projecten zonder groep staan onderaan bij Overig. Elke groep krijgt vanzelf een eigen zachte tint, op alfabetische volgorde van de namen. Met de knop **Normale indeling** of **Groepen** in het menu wissel je; elk apparaat onthoudt zijn eigen keuze. Groepen maak je bij **Beheren**.
 - Wijzigen twee apparaten iets verschillends, dan voegt het bord dat samen. Is hetzelfde veld gewijzigd, dan kies jij.
 
 ## Publiceren

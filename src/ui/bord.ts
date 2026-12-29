@@ -23,6 +23,9 @@ export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: s
   /** Gedeeld bord: alleen kijken en apps openen, zonder status of details. */
   kijk?: true }
 
+/** Aantal tinten in stijl.css. */
+const TINTEN = 6;
+
 const hoofdletter = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function actie(a: Acties, tekst: string, p: Project, bijKlik: () => void) {
@@ -153,9 +156,12 @@ function teken(o: TekenOpties): void {
   // Een gedeeld bord houdt de volgorde van de afzender en kent geen statussen.
   const kijk = o.vlakken.length > 0 && o.vlakken.every((p) => p.kijk);
   if (o.groepen) {
-    o.doel.replaceChildren(el('div', { class: 'blokken' }, ...(kijk ? inBlokken : maakBlokken)(o.vlakken).map((b) => ({ ...b, leden: f(b.leden) })).filter((b) => b.leden.length > 0).map((b) => {
+    const blokken = (kijk ? inBlokken : maakBlokken)(o.vlakken);
+    // Op alfabet, zodat een groep zijn tint houdt als de volgorde op het bord verandert.
+    const tinten = blokken.filter((b) => b.id).map((b) => b.naam).sort((a, b) => a.localeCompare(b, 'nl'));
+    o.doel.replaceChildren(el('div', { class: 'blokken' }, ...blokken.map((b) => ({ ...b, leden: f(b.leden) })).filter((b) => b.leden.length > 0).map((b) => {
       const breedtes = verdeelBlok(b.leden.length);
-      return el('section', { class: 'blok' }, el('h2', {}, b.naam), el('div', { class: 'raster' }, ...b.leden.map((p, i) => maakVlak(p, breedtes[i]!, 'gewoon', o))));
+      return el('section', { class: b.id ? `blok tint${tinten.indexOf(b.naam) % TINTEN}` : 'blok' }, el('h2', {}, b.naam), el('div', { class: 'raster' }, ...b.leden.map((p, i) => maakVlak(p, breedtes[i]!, 'gewoon', o))));
     })));
     return;
   }

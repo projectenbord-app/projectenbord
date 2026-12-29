@@ -79,7 +79,11 @@ input, select {
 .raster > section { display: contents; }
 /* Groepen: elk een blok, met daarin dezelfde vlakken. */
 .blokken { display: grid; gap: 16px; }
-.blok { min-width: 0; padding: 10px; border-radius: 34px; background: color-mix(in srgb, var(--inkt) 8%, var(--grond)); }
+.blok { min-width: 0; padding: 10px; border-radius: 34px; background: color-mix(in srgb, var(--tint, var(--inkt)) var(--sterkte, 8%), var(--grond)); }
+/* Zacht, want de vlakken zelf hebben al volle kleuren. Overig blijft grijs. */
+[class*=' tint'] { --sterkte: 17%; }
+.tint0 { --tint: #1fa68a; } .tint1 { --tint: #f0567f; } .tint2 { --tint: #e0a100; } .tint3 { --tint: #2f7de0; } .tint4 { --tint: #8a5be0; } .tint5 { --tint: #e8703a; }
+@media (prefers-color-scheme: dark) { [class*=' tint'] { --sterkte: 24%; } }
 .blok > h2 { padding: 8px 10px 14px; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
 .blok > .raster { gap: 10px; }
 .niets { grid-column: 1 / -1; padding: 24px 0; color: var(--zacht); }
