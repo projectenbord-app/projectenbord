@@ -14,7 +14,7 @@ const MAX_MEE = 40_000;
 
 export interface Gedeeld {
   naam: string;
-  stijl: Pick<Stijl, 'achtergrond' | 'tekst' | 'vorm' | 'alt'>;
+  stijl: Pick<Stijl, 'achtergrond' | 'tekst' | 'vorm' | 'alt' | 'uitleg'>;
   /** De app zelf. */
   url: string | null;
   /** Openbare repository waar het plaatje uit komt, met het bestand voor de beweging. */
@@ -31,7 +31,7 @@ const naarTekst = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCo
 const naarBytes = (t: string) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export async function maakDeel(b: GedeeldBord): Promise<string> {
-  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined, b: p.mee && !p.repo ? naarTekst(p.mee) : undefined, g: p.groep ?? undefined })) });
+  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, i: p.stijl.uitleg, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined, b: p.mee && !p.repo ? naarTekst(p.mee) : undefined, g: p.groep ?? undefined })) });
   const klein = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return DEEL + naarTekst(new Uint8Array(await new Response(klein).arrayBuffer()));
 }
@@ -66,14 +66,14 @@ export async function leesDeel(hash: string): Promise<GedeeldBord | null> {
     if (j?.['v'] !== 1 || !Array.isArray(j['p'])) return null;
     const rijen = (j['p'] as unknown[]).slice(0, MAX_PROJECTEN).filter((r): r is Record<string, unknown> => typeof r === 'object' && r !== null);
     // Dezelfde controle als voor een echt vormgevingsbestand.
-    const vorm = leesVormgeving(JSON.stringify({ versie: 1, titel: j['t'] ?? undefined, projecten: Object.fromEntries(rijen.map((r, i) => [`p${i}`, { naam: r['n'], achtergrond: r['a'], tekst: r['k'], vorm: r['w'], alt: r['o'] }])) }));
+    const vorm = leesVormgeving(JSON.stringify({ versie: 1, titel: j['t'] ?? undefined, projecten: Object.fromEntries(rijen.map((r, i) => [`p${i}`, { naam: r['n'], achtergrond: r['a'], tekst: r['k'], vorm: r['w'], alt: r['o'], uitleg: r['i'] }])) }));
     if (!vorm) return null;
     const projecten = rijen.flatMap((r, i): Gedeeld[] => {
-      const { naam, achtergrond, tekst, vorm: w, alt } = vorm.projecten.get(`p${i}`) ?? {};
+      const { naam, achtergrond, tekst, vorm: w, alt, uitleg } = vorm.projecten.get(`p${i}`) ?? {};
       if (!naam) return [];
       const repo = typeof r['r'] === 'string' && /^[\w-]{1,40}\/[\w.-]{1,100}$/.test(r['r']) && !/\/\.+$/.test(r['r']) ? r['r'] : null;
       return [{
-        naam, stijl: { ...(achtergrond && { achtergrond }), ...(tekst && { tekst }), ...(w && { vorm: w }), ...(alt && { alt }) },
+        naam, stijl: { ...(achtergrond && { achtergrond }), ...(tekst && { tekst }), ...(w && { vorm: w }), ...(alt && { alt }), ...(uitleg && { uitleg }) },
         url: typeof r['u'] === 'string' ? veiligeUrl(r['u']) : null, repo, film: repo && (r['f'] === 'webm' || r['f'] === 'svg') ? r['f'] : null,
         mee: repo ? null : leesMee(r['b']),
         groep: typeof r['g'] === 'string' ? r['g'].trim().slice(0, 60) || null : null,

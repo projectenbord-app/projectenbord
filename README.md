@@ -124,11 +124,14 @@ Zonder instellingen krijgt elk project een vaste kleur en een grote letter. Zelf
       "accent": "#28c1e0",
       "beeld": "voorbeeld.webp",
       "vorm": "telefoon",
-      "alt": "Startscherm van Voorbeeld"
+      "alt": "Startscherm van Voorbeeld",
+      "uitleg": "Eén zin over wat iemand eraan heeft."
     }
   }
 }
 ```
+
+`uitleg` is één zin van hoogstens 160 tekens. Die staat alleen op een gedeeld bord, onder de naam. Schrijf er dus niets in wat niet iedereen mag lezen.
 
 3. Kies **Vernieuwen** op het bord. Klopt er iets niet, dan staat dat bij **Instellingen → Vormgeving**.
 

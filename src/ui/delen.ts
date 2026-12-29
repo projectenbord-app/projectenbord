@@ -77,7 +77,7 @@ export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deel
   const kanDelen = typeof navigator.share === 'function';
   dialoog.replaceChildren(el('div', { class: 'stapel' },
     el('h2', { id: 'dialoog-titel' }, 'Delen'),
-    el('p', {}, 'Je stuurt een link waarmee iedereen de gekozen projecten ziet en de apps kan openen. Je token, status, volgende stap en wat je afwacht gaan niet mee.'),
+    el('p', {}, 'Je stuurt een link waarmee iedereen de gekozen projecten met hun uitleg ziet en de apps kan openen. Je token, status, volgende stap en wat je afwacht gaan niet mee.'),
     el('label', { for: 'deel-titel' }, 'Titel'), veld,
     el('fieldset', {}, el('legend', {}, 'Projecten'), ...vinkjes.map((x) => x.rij)),
     lijst.some((p) => p.groep) && el('label', { class: 'vinkje' }, groepen, el('span', {}, 'Groepen laten zien')),

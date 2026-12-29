@@ -98,6 +98,8 @@ input, select {
 .binnen { display: flex; flex-direction: column; min-width: 0; padding: var(--pad-v) var(--pad-h); }
 .vlak h3 { --ruimte: calc(100cqi - 2 * var(--pad-h)); font-size: clamp(12px, calc(var(--ruimte) / (var(--letters) * 0.56)), var(--naam)); font-weight: 800; letter-spacing: -0.03em; line-height: 1; overflow-wrap: normal; }
 .lang-woord h3 { overflow-wrap: anywhere; }
+/* Een gedeeld bord heeft geen ronde knop. */
+.vlak.zonder-knop h3::before { display: none; }
 /* Houdt ruimte vrij voor de ronde knop; een lang woord zakt eronder. */
 .vlak h3::before { content: ''; float: right; width: calc(44px + var(--knop-inzet) - var(--pad-h) + 6px); height: calc(44px + var(--knop-inzet) - var(--pad-v)); }
 .naar { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none !important; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-decoration: none; }
@@ -110,6 +112,7 @@ input, select {
 .meer span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: -9px 0, 9px 0; }
 .vlak :is(.meer, .vraag button):focus-visible { outline-color: var(--tekst); outline-offset: 2px; }
 .regel { margin-top: 7px; font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.regel.uitleg { -webkit-line-clamp: 9; hyphens: auto; }
 
 .aftel { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 18px; font-weight: 650; line-height: 1.05; }
 .aftel b { color: var(--accent); font-size: 124px; font-weight: 800; letter-spacing: -0.06em; line-height: 0.8; }
@@ -186,6 +189,8 @@ input, select {
   /* Naast de knop is te weinig plaats: alle namen beginnen eronder, zodat ze op één lijn staan. */
   .smal1 .binnen { padding-top: 54px; }
   .smal1 h3::before { display: none; }
+  .smal1.zonder-knop .binnen { padding-top: var(--pad-v); }
+  .smal1 .uitleg { font-size: 15px; }
   .is-vullend .binnen { justify-content: flex-end; }
   .smal1.is-vullend .tekst { align-self: stretch; max-width: none; margin: 0 calc(8px - var(--pad-h)) calc(8px - var(--pad-v)); padding: 10px; }
   .smal1.is-vullend h3 { --ruimte: calc(100cqi - 36px); }

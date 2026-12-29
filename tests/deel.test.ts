@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEEL, haalOpenbaar, leesDeel, maakDeel, type GedeeldBord } from '../src/lib/deel';
 
 const bord: GedeeldBord = { titel: 'Proefbord ë 🙂', projecten: [
-  { naam: 'Weerstation', stijl: { achtergrond: '#112233', tekst: '#ffffff', vorm: 'vullend', alt: 'Een wolk' }, url: 'https://example.com/app', repo: 'voorbeeld/weerstation', film: 'webm', mee: null, groep: 'Buiten' },
+  { naam: 'Weerstation', stijl: { achtergrond: '#112233', tekst: '#ffffff', vorm: 'vullend', alt: 'Een wolk', uitleg: 'Meet de regen in de tuin.' }, url: 'https://example.com/app', repo: 'voorbeeld/weerstation', film: 'webm', mee: null, groep: 'Buiten' },
   { naam: 'Kasboek', stijl: {}, url: null, repo: null, film: null, mee: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 250, 251, 252]), groep: null },
 ] };
 const ruw = async (j: unknown) => {
@@ -25,6 +25,10 @@ describe('delen', () => {
   it('neemt alleen een gewone groepsnaam over', async () => {
     const b = await leesDeel(await ruw({ v: 1, p: [{ n: 'A', g: ' Buiten ' }, { n: 'B', g: 7 }, { n: 'C', g: '  ' }, { n: 'D', g: 'x'.repeat(99) }] }));
     expect(b?.projecten.map((p) => p.groep)).toEqual(['Buiten', null, null, 'x'.repeat(60)]);
+  });
+  it('neemt alleen een gewone uitleg over', async () => {
+    const b = await leesDeel(await ruw({ v: 1, p: [{ n: 'A', i: ' Meet regen. ' }, { n: 'B', i: 7 }, { n: 'C', i: ' ' }, { n: 'D', i: 'x'.repeat(300) }] }));
+    expect(b?.projecten.map((p) => p.stijl.uitleg)).toEqual(['Meet regen.', undefined, undefined, 'x'.repeat(160)]);
   });
   it('neemt alleen een echt en klein plaatje mee uit de link', async () => {
     const b64 = (b: number[]) => btoa(String.fromCharCode(...b));

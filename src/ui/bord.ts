@@ -18,7 +18,7 @@ export interface Acties {
   envelop(p: Project): EnvelopActies;
 }
 /** Een project met de vormgeving die erbij hoort. `beeld` is een blob-adres. */
-export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string }; beeld: string | null; film?: { url: string; soort: string } | null;
+export interface Vlak extends Project { stijl: { achtergrond?: string; tekst?: string; accent?: string; vorm?: Vorm; alt?: string; uitleg?: string }; beeld: string | null; film?: { url: string; soort: string } | null;
   /** Link die op deze pc het bestand van het project opent. */
   bestand?: string | null;
   /** Gedeeld bord: alleen kijken en apps openen, zonder status of details. */
@@ -102,14 +102,14 @@ function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: 
   meer?.append(el('span', { 'aria-hidden': 'true' }));
 
   const vlak = el('article', {
-    class: ['vlak', plek, `pc${b.pc}`, `midden${b.midden}`, `smal${b.smal}`, idee && 'idee', p.beeld && p.stijl.vorm === 'vullend' && !idee && 'is-vullend'].filter(Boolean).join(' '),
+    class: ['vlak', plek, `pc${b.pc}`, `midden${b.midden}`, `smal${b.smal}`, idee && 'idee', !meer && 'zonder-knop', p.beeld && p.stijl.vorm === 'vullend' && !idee && 'is-vullend'].filter(Boolean).join(' '),
     'data-id': p.id,
   },
     el('div', { class: 'binnen' },
       el('div', { class: 'tekst' },
         el('div', { class: 'woorden' },
           el('h3', {}, url ? open : p.naam),
-          ...(p.kijk ? [] : regels(p, vandaag, aftel !== null)).map((r) => el('p', { class: 'regel' }, r))),
+          ...(p.kijk ? [p.stijl.uitleg && el('p', { class: 'regel uitleg' }, p.stijl.uitleg)] : regels(p, vandaag, aftel !== null).map((r) => el('p', { class: 'regel' }, r)))),
         aftel && el('p', { class: aftel.woord ? 'aftel woord' : 'aftel' }, el('b', {}, aftel.groot), ' ', el('span', {}, aftel.tekst)),
         p.vraag && el('div', { class: 'vraag', role: 'group', 'aria-label': `Doorgaan, pauzeren of stoppen: ${p.naam}` },
           el('p', {}, 'Doorgaan, pauzeren of stoppen?'),

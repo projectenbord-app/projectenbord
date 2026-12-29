@@ -1,7 +1,9 @@
 /** Leest vormgeving.json. De inhoud is onbetrouwbaar: wat niet precies klopt, valt weg. */
 export const VORMEN = ['telefoon', 'venster', 'icoon', 'vullend', 'streepjes'] as const;
 export type Vorm = (typeof VORMEN)[number];
-export interface Stijl { naam?: string; achtergrond?: string; tekst?: string; accent?: string; beeld?: string; vorm?: Vorm; alt?: string }
+export interface Stijl { naam?: string; achtergrond?: string; tekst?: string; accent?: string; beeld?: string; vorm?: Vorm; alt?: string;
+  /** Eén zin over het project, voor op een gedeeld bord. */
+  uitleg?: string }
 export interface Vormgeving {
   titel: string | null;
   projecten: Map<string, Stijl>;
@@ -18,7 +20,7 @@ const zin = (max: number) => (w: unknown) => (typeof w === 'string' && w.trim() 
 const kleur = (w: unknown) => (typeof w === 'string' && /^#[0-9a-f]{6}$/i.test(w) ? w.toLowerCase() : null);
 
 const VELDEN: { [K in keyof Stijl]-?: (w: unknown) => NonNullable<Stijl[K]> | null } = {
-  naam: zin(80), alt: zin(200), achtergrond: kleur, tekst: kleur, accent: kleur,
+  naam: zin(80), alt: zin(200), uitleg: zin(160), achtergrond: kleur, tekst: kleur, accent: kleur,
   beeld: (w) => (typeof w === 'string' && isBeeldnaam(w) ? w : null),
   vorm: (w) => VORMEN.find((v) => v === w) ?? null,
 };
