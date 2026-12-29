@@ -7,8 +7,10 @@ import { leesVormgeving, type Stijl } from './vormgeving';
 /** Een gedeeld bord zit helemaal in de link, achter het hekje. Dat deel stuurt een browser nooit naar een server. */
 export const DEEL = '#deel=';
 const MAX_PROJECTEN = 60;
-const MAX_LINK = 30_000;
+/** Veel berichtenapps knippen een tekst van meer dan 65.000 tekens af. */
+export const MAX_LINK = 60_000;
 const MAX_TEKST = 200_000;
+const MAX_MEE = 40_000;
 
 export interface Gedeeld {
   naam: string;
@@ -18,6 +20,8 @@ export interface Gedeeld {
   /** Openbare repository waar het plaatje uit komt, met het bestand voor de beweging. */
   repo: string | null;
   film: 'webm' | 'svg' | null;
+  /** Verkleind plaatje in de link zelf, voor wat niet uit een openbare repository kan komen. */
+  mee: Uint8Array<ArrayBuffer> | null;
 }
 export interface GedeeldBord { titel: string | null; projecten: Gedeeld[] }
 
@@ -25,7 +29,7 @@ const naarTekst = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCo
 const naarBytes = (t: string) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export async function maakDeel(b: GedeeldBord): Promise<string> {
-  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined })) });
+  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined, b: p.mee && !p.repo ? naarTekst(p.mee) : undefined })) });
   const klein = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return DEEL + naarTekst(new Uint8Array(await new Response(klein).arrayBuffer()));
 }
@@ -39,6 +43,16 @@ async function pakUit(b: Uint8Array<ArrayBuffer>): Promise<string> {
     if (done) return tekst + uit.decode();
     tekst += uit.decode(value, { stream: true });
     if (tekst.length > MAX_TEKST) { void lezer.cancel(); throw new Error('te groot'); }
+  }
+}
+
+function leesMee(t: unknown): Gedeeld['mee'] {
+  if (typeof t !== 'string' || t.length > MAX_MEE * 1.4) return null;
+  try {
+    const b = naarBytes(t);
+    return b.length <= MAX_MEE && beeldsoort(b) ? b : null;
+  } catch {
+    return null;
   }
 }
 
@@ -59,6 +73,7 @@ export async function leesDeel(hash: string): Promise<GedeeldBord | null> {
       return [{
         naam, stijl: { ...(achtergrond && { achtergrond }), ...(tekst && { tekst }), ...(w && { vorm: w }), ...(alt && { alt }) },
         url: typeof r['u'] === 'string' ? veiligeUrl(r['u']) : null, repo, film: repo && (r['f'] === 'webm' || r['f'] === 'svg') ? r['f'] : null,
+        mee: repo ? null : leesMee(r['b']),
       }];
     });
     return projecten.length ? { titel: vorm.titel, projecten } : null;

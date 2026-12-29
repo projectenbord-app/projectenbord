@@ -66,7 +66,7 @@ Het bord kent alleen de naam van het project. Waar het bestand staat, weet allee
 Kies **Delen** naast **Instellingen**, vink aan wat je wilt laten zien en verstuur de link. Wie hem opent, ziet de titel, namen, kleuren en plaatjes en kan de apps openen, zonder token. Status, volgende stap en waarop je wacht gaan niet mee.
 
 - Alles zit in de link zelf, achter het hekje. Er wordt niets op een server gezet.
-- Plaatjes en beweging komen uit je openbare repositories. De naam daarvan staat dus in de link. Een privéproject deel je alleen als je het zelf aanvinkt, en dan zonder plaatje.
+- Plaatjes en beweging komen uit je openbare repositories. De naam daarvan staat dus in de link. Een privéproject deel je alleen als je het zelf aanvinkt. Het plaatje zit dan verkleind in de link zelf, zonder beweging. De link wordt daardoor langer.
 - De link is een momentopname en kun je niet intrekken.
 
 ## Lokaal starten

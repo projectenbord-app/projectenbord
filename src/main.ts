@@ -279,7 +279,7 @@ function deelbaar(): Deelbaar[] {
     const app = v.links.find((l) => l.tekst.startsWith('Open')) ?? null, { accent: _, ...stijl } = v.stijl;
     return {
       id: v.id, naam: v.naam, stijl, url: app?.url ?? null, repo, film: repo && v.film ? (v.film.soort.startsWith('video/') ? 'webm' : 'svg') : null,
-      prive: !(naam && openbaar.has(naam)), aan: eerder ? eerder.includes(v.id) : !!(naam && openbaar.has(naam) && app),
+      mee: null, beeld: repo || v.stijl.vorm === 'streepjes' ? null : v.beeld, aan: eerder ? eerder.includes(v.id) : !!(naam && openbaar.has(naam) && app),
     };
   });
 }

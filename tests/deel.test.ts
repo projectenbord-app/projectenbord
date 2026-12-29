@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEEL, haalOpenbaar, leesDeel, maakDeel, type GedeeldBord } from '../src/lib/deel';
 
 const bord: GedeeldBord = { titel: 'Proefbord ë 🙂', projecten: [
-  { naam: 'Weerstation', stijl: { achtergrond: '#112233', tekst: '#ffffff', vorm: 'vullend', alt: 'Een wolk' }, url: 'https://example.com/app', repo: 'voorbeeld/weerstation', film: 'webm' },
-  { naam: 'Kasboek', stijl: {}, url: null, repo: null, film: null },
+  { naam: 'Weerstation', stijl: { achtergrond: '#112233', tekst: '#ffffff', vorm: 'vullend', alt: 'Een wolk' }, url: 'https://example.com/app', repo: 'voorbeeld/weerstation', film: 'webm', mee: null },
+  { naam: 'Kasboek', stijl: {}, url: null, repo: null, film: null, mee: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 250, 251, 252]) },
 ] };
 const ruw = async (j: unknown) => {
   const b = new Uint8Array(await new Response(new Blob([JSON.stringify(j)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
@@ -20,7 +20,13 @@ describe('delen', () => {
     const b = await leesDeel(await ruw({ v: 1, p: [
       { n: 'A', u: 'javascript:alert(1)', r: '../../x', a: 'red;}', w: 'raar', f: 'webm' }, { n: 'B', u: 'http://example.com', r: 'a/..', f: 'exe' }, { n: '' }, null, 'x',
     ] }));
-    expect(b).toEqual({ titel: null, projecten: ['A', 'B'].map((naam) => ({ naam, stijl: {}, url: null, repo: null, film: null })) });
+    expect(b).toEqual({ titel: null, projecten: ['A', 'B'].map((naam) => ({ naam, stijl: {}, url: null, repo: null, film: null, mee: null })) });
+  });
+  it('neemt alleen een echt en klein plaatje mee uit de link', async () => {
+    const b64 = (b: number[]) => btoa(String.fromCharCode(...b));
+    const png = [0x89, 0x50, 0x4e, 0x47];
+    const b = await leesDeel(await ruw({ v: 1, p: [{ n: 'A', b: b64(png) }, { n: 'B', b: b64([1, 2, 3]) }, { n: 'C', b: '%%' }, { n: 'D', b: 7 }, { n: 'E', b: b64([...png, ...Array<number>(45_000).fill(0)]) }, { n: 'F', b: b64(png), r: 'a/b' }] }));
+    expect(b?.projecten.map((p) => p.mee && [...p.mee])).toEqual([png, null, null, null, null, null]);
   });
   it('geeft null bij een kapotte, lege of te grote link', async () => {
     const goed = await maakDeel(bord);
