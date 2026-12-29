@@ -15,9 +15,10 @@ function link(p: Project, repos: string[], opdracht: string[]): string {
     ? `Ik wil verder met ${eenRegel(p.naam)}. Lees eerst CLAUDE.md en STATUS.md.`
     : `Ik wil verder met ${eenRegel(p.naam)}. Dit project staat niet op GitHub, dus vraag me om de bestanden die je nodig hebt.${p.omschrijving ? `\n\nWaar het over gaat: ${eenRegel(p.omschrijving)}` : ''}`;
   const slot = `Zet niets online zonder mijn akkoord.${repos.length ? ' Werk STATUS.md bij als er iets is veranderd.' : ''}`;
-  const vraag = [`prompt=${encodeURIComponent([begin, ...opdracht, slot].join('\n\n'))}`];
-  if (repos.length) vraag.push(`repositories=${repos.map(encodeURIComponent).join(',')}`);
-  return `https://claude.ai/code?${vraag.join('&')}`;
+  const tekst = encodeURIComponent([begin, ...opdracht, slot].join('\n\n'));
+  // De Claude-app opent alleen /code/new en kent hoogstens één repository. Meer kan alleen in de browser.
+  if (repos.length > 1) return `https://claude.ai/code?prompt=${tekst}&repositories=${repos.map(encodeURIComponent).join(',')}`;
+  return `https://claude.ai/code/new?${repos.length ? `repo=${encodeURIComponent(repos[0]!)}&` : ''}q=${tekst}`;
 }
 
 /** Opent Claude Code met een voorstel uit de envelop. */

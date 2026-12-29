@@ -30,7 +30,7 @@ Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
 ## Oppakken in Claude Code
 
-Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
+Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. Op je telefoon opent de Claude-app, als die er staat; bij een groep met meer repositories en op de pc is het de browser. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
 
 ## Voorstel in een envelop
 

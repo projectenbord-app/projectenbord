@@ -84,9 +84,9 @@ describe('links voor voorstellen', () => {
   const lees = (l: string) => new URL(l).searchParams;
   it('zet het voorstel in de opdracht', () => {
     const q = lees(voorstelLink(p, v('een')));
-    expect(q.get('prompt')).toContain('Titel een');
-    expect(q.get('prompt')).toContain('Zet niets online zonder mijn akkoord.');
-    expect(q.get('repositories')).toBe('voorbeeld/weerstation');
+    expect(q.get('q')).toContain('Titel een');
+    expect(q.get('q')).toContain('Zet niets online zonder mijn akkoord.');
+    expect(q.get('repo')).toBe('voorbeeld/weerstation');
   });
   it('vraagt om nieuwe zonder de oude te herhalen', () => {
     const q = lees(aanvulLink(p, 'voorbeeld/projectenbord-data', ['Titel een']));
