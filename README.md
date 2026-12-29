@@ -34,7 +34,7 @@ Open de details van een project met de ronde knop. Staat er een volgende stap of
 
 ## Voorstel in een envelop
 
-Tik op de details van een project. Ligt er een envelop, dan zie je alleen of het voorstel klein, middel of groot is. Openen laat zien wat het idee is, waarom het past en wat het oplevert. **Verder in Claude Code** opent een nieuwe sessie met de opdracht al ingevuld. Bij **Niets voor mij** komt het idee niet terug.
+Tik op de details van een project. Ligt er een envelop, dan zie je alleen of het voorstel klein, middel of groot is. Openen laat zien wat het idee is, waarom het past en wat het oplevert. **Verder in Claude** opent een gewone chat, met de vraag om van het voorstel een uitgebreide prompt te schrijven. Die prompt plak je daarna in Claude Code; de link eronder opent dat met het juiste project. Bij **Niets voor mij** komt het idee niet terug.
 
 Er is hooguit één nieuwe envelop per week per project, op maandag. Laat je hem liggen, dan komt er niets bij. Ben je met een voorstel bezig, zet het dan op **Klaar** als het af is. Zijn alle voorstellen op, dan staat er een knop die Claude Code nieuwe laat schrijven.
 

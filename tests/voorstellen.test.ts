@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aanvulLink, voorstelLink } from '../src/lib/claude';
+import { aanvulLink, appLink, leegLink, voorstelLink } from '../src/lib/claude';
 import { legeData, leesData, schrijfData, voegSamen, type Vak } from '../src/lib/data';
 import type { Project } from '../src/lib/bord';
 import { envelopVoor, haalVoorstellen, leesVoorstellen, maandagNa, voorstelSleutel, type Voorstel } from '../src/lib/voorstellen';
@@ -80,13 +80,22 @@ describe('haalVoorstellen', () => {
 });
 
 describe('links voor voorstellen', () => {
-  const p = { id: P, naam: 'Weerstation', omschrijving: null, links: [{ tekst: 'GitHub', url: 'https://github.com/voorbeeld/weerstation' }] } as unknown as Project;
+  const p = { resultaat: null, volgendeStap: 'Regenmeter ijken', wachtOp: 'Nog bepalen', id: P, naam: 'Weerstation', omschrijving: null, links: [{ tekst: 'GitHub', url: 'https://github.com/voorbeeld/weerstation' }] } as unknown as Project;
   const lees = (l: string) => new URL(l).searchParams;
   it('zet het voorstel in de opdracht', () => {
-    const q = lees(voorstelLink(p, v('een')));
-    expect(q.get('q')).toContain('Titel een');
-    expect(q.get('q')).toContain('Zet niets online zonder mijn akkoord.');
-    expect(q.get('repo')).toBe('voorbeeld/weerstation');
+    const l = voorstelLink(p, v('een'), 'Meet de regen.'), q = lees(l).get('q')!;
+    expect(l).toMatch(/^https:\/\/claude\.ai\/new\?q=/);
+    expect(q).toMatch(/^Schrijf een prompt voor Claude Code om dit voorstel uit te werken/);
+    for (const t of ['Titel een', 'Over het project: Meet de regen.', 'Repository: voorbeeld/weerstation', 'Volgende stap: Regenmeter ijken', 'zet niets online zonder mijn akkoord']) expect(q).toContain(t);
+    expect(q).not.toContain('Wacht op:');
+  });
+  it('opent de chat in de app en Claude Code met het project', () => {
+    const l = voorstelLink(p, v('een')), android = appLink(l, 'android')!;
+    expect(appLink(l, 'pc')).toBe(l.replace('https://', 'claude://'));
+    expect(android.split('#')[0]).toBe(l.replace('https:', 'intent:'));
+    expect(android).toContain('#Intent;scheme=https;package=com.anthropic.claude;');
+    expect(appLink(l, 'ios')).toBeNull();
+    expect(appLink(leegLink(p), 'pc')).toBe('claude://code/new?repo=voorbeeld%2Fweerstation');
   });
   it('vraagt om nieuwe zonder de oude te herhalen', () => {
     const q = lees(aanvulLink(p, 'voorbeeld/projectenbord-data', ['Titel een']));

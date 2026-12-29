@@ -41,7 +41,7 @@ describe('claudeLinks', () => {
   });
   it('maakt een link die de app zelf opent', () => {
     const { stap } = claudeLinks(p({ volgendeStap: 'A;end & #x (é)' }));
-    const pc = appLink(stap!, false)!, android = appLink(stap!, true)!;
+    const pc = appLink(stap!, 'pc')!, android = appLink(stap!, 'android')!;
     expect(pc).toMatch(/^claude:\/\/code\/new\?repo=/);
     expect(lees(pc).get('q')).toBe(lees(stap).get('q'));
     expect(lees(pc).get('q')).toContain('Repository: voorbeeld/weerstation');
@@ -50,7 +50,7 @@ describe('claudeLinks', () => {
     expect(opties!.split(';')).toEqual(['Intent', 'scheme=claude', 'package=com.anthropic.claude', `S.browser_fallback_url=${encodeURIComponent(stap!)}`, 'end']);
   });
   it('laat een link die de app niet kent met rust', () => {
-    expect(appLink('https://claude.ai/code?prompt=x&repositories=a/b,a/c', true)).toBeNull();
+    expect(appLink('https://claude.ai/code?prompt=x&repositories=a/b,a/c', 'android')).toBeNull();
   });
   it('werkt ook zonder GitHub', () => {
     const l = claudeLinks(p({ soort: 'eigen', links: [], omschrijving: 'Werkmap voor het buurtfeest.', volgendeStap: 'Totalen nakijken' }));

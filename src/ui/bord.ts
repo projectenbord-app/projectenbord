@@ -195,7 +195,7 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
     p.soort === 'eigen' && actie(a, 'Bewerken', p, () => a.bewerk(p)),
   ];
-  const post = a.opslaan === 'nee' || p.keuze === 'stoppen' ? null : maakEnvelop(p, vandaag, a.envelop(p));
+  const post = a.opslaan === 'nee' || p.keuze === 'stoppen' ? null : maakEnvelop(p, vandaag, a.envelop(p), p.stijl.uitleg);
   if (post) {
     const k = kleurenVoor(p.id, p.stijl);
     post.style.setProperty('--vlak', k.achtergrond);

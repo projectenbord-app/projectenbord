@@ -1,9 +1,9 @@
 import type { Project } from '../lib/bord';
-import { aanvulLink, voorstelLink } from '../lib/claude';
+import { aanvulLink, leegLink, voorstelLink } from '../lib/claude';
 import { leesbaar } from '../lib/datum';
 import type { Envelop, Voorstel, Voorstelkeuze } from '../lib/voorstellen';
 import { el, knop } from './dom';
-import { claudeHint, naarClaude } from './naarclaude';
+import { naarClaude, promptHint } from './naarclaude';
 
 export interface EnvelopActies {
   /** false: nu even niet, bijvoorbeeld offline. */
@@ -17,7 +17,7 @@ export interface EnvelopActies {
 const rustig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** De envelop in de details van een project. Tekent zichzelf opnieuw na elke keuze. */
-export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTMLElement | null {
+export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies, uitleg?: string): HTMLElement | null {
   if (!a.nu()) return null;
   const vak = el('section', { class: 'post', 'aria-label': 'Voorstel voor dit project' });
   const kies = (tekst: string, v: Voorstel, k: Voorstelkeuze) => {
@@ -40,7 +40,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
   }
 
   function open(v: Voorstel, bezig: boolean): Node[] {
-    const url = voorstelLink(p, v), verder = naarClaude('Verder in Claude Code', url, 'knop vol');
+    const url = voorstelLink(p, v, uitleg), verder = naarClaude('Verder in Claude', url, 'knop vol');
     // Pas na de klik opnieuw tekenen, anders verdwijnt de link terwijl de browser hem nog opent.
     if (!bezig && a.kan) verder.addEventListener('click', () => { setTimeout(() => { a.zet(v, 'bezig'); teken(false); }); });
     return [el('div', { class: 'brief-open' },
@@ -50,7 +50,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
       el('h4', {}, 'Waarom het past'), el('p', {}, v.waarom),
       el('h4', {}, 'Wat het oplevert'), el('p', {}, v.oplevert)),
     el('div', { class: 'naast' }, verder, bezig && kies('Klaar', v, 'klaar'), kies(bezig ? 'Toch niets voor mij' : 'Niets voor mij', v, 'niets')),
-    claudeHint(url)];
+    promptHint(url, leegLink(p))];
   }
 
   function teken(focus: boolean): void {

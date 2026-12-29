@@ -21,24 +21,43 @@ function link(p: Project, repos: string[], opdracht: string[]): string {
   return `https://claude.ai/code/new?${repos.length ? `repo=${encodeURIComponent(repos[0]!)}&` : ''}q=${tekst}`;
 }
 
-const NIEUW = 'https://claude.ai/code/new';
+const NIEUW = 'https://claude.ai/code/new', CHAT = 'https://claude.ai/new';
+export type Systeem = 'android' | 'ios' | 'pc';
 /**
  * Hetzelfde adres, maar dan rechtstreeks voor de Claude-app: een gewone link opent op de pc altijd de browser, en op een
  * telefoon alleen de app als die daar is ingesteld voor claude.ai. Op Android valt de link zelf terug op de browser als
- * de app ontbreekt. null als de app deze link niet kent.
+ * de app ontbreekt. null als de app deze link niet kent, of als de gewone link al goed is.
  */
-export function appLink(url: string, android: boolean): string | null {
-  if (!url.startsWith(`${NIEUW}?`)) return null;
-  const rest = `code/new${url.slice(NIEUW.length)}`;
-  return android ? `intent://${rest}#Intent;scheme=claude;package=com.anthropic.claude;S.browser_fallback_url=${encodeURIComponent(url)};end` : `claude://${rest}`;
+export function appLink(url: string, systeem: Systeem): string | null {
+  const intent = (adres: string, schema: string) => `intent://${adres}#Intent;scheme=${schema};package=com.anthropic.claude;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+  if (url.startsWith(`${NIEUW}?`)) {
+    const rest = `code/new${url.slice(NIEUW.length)}`;
+    return systeem === 'android' ? intent(rest, 'claude') : `claude://${rest}`;
+  }
+  // claude://claude.ai/new is alleen voor de pc beschreven. Op Android gaat het gewone adres daarom gericht naar de app.
+  if (url.startsWith(`${CHAT}?`)) return systeem === 'pc' ? `claude://claude.ai/new${url.slice(CHAT.length)}` : systeem === 'android' ? intent(url.slice('https://'.length), 'https') : null;
+  return null;
 }
 
-/** Opent Claude Code met een voorstel uit de envelop. */
-export const voorstelLink = (p: Project, v: Voorstel): string => link(p, reposVan(p), [
-  `Dit voorstel wil ik uitwerken: ${v.titel}. ${v.idee}`,
-  `Waarom het past: ${v.waarom}\nWat het moet opleveren: ${v.oplevert}`,
-  'Controleer eerst of dit nog niet bestaat en of het past bij hoe het project er nu voor staat. Vertel me daarna kort je plan, bouw het en test het resultaat.',
-]);
+/** Opent een gewone chat die van een voorstel een uitgebreide prompt voor Claude Code maakt. De chat kan niet bij de code. */
+export function voorstelLink(p: Project, v: Voorstel, uitleg?: string): string {
+  const repos = reposVan(p), over = uitleg ?? p.omschrijving;
+  const stand = ([['Laatste resultaat', p.resultaat], ['Volgende stap', p.volgendeStap], ['Wacht op', p.wachtOp]] as const).flatMap(([kop, t]) => (heeftInhoud(t) ? [`${kop}: ${eenRegel(t)}`] : []));
+  return `${CHAT}?q=${encodeURIComponent([
+    `Schrijf een prompt voor Claude Code om dit voorstel uit te werken voor mijn project ${eenRegel(p.naam)}: ${v.titel}. ${v.idee}`,
+    `Waarom het past: ${v.waarom}\nWat het moet opleveren: ${v.oplevert}`,
+    [`Over het project:${over ? ` ${eenRegel(over)}` : ''}`, repos.length ? `Repository: ${repos.join(', ')}` : 'Het staat niet op GitHub.', ...stand].join('\n'),
+    'Maak de prompt uitgebreid en concreet: het doel, wat er wel en niet bij hoort, hoe het voor de gebruiker werkt, randgevallen, hoe het getest wordt en wanneer het klaar is. Je kunt de code niet zien. Verzin dus geen bestanden of techniek, maar laat Claude Code dat eerst zelf uitzoeken.',
+    `Zet deze afspraken er ook in: ${repos.length ? 'lees eerst CLAUDE.md en STATUS.md' : 'vraag eerst om de bestanden die nodig zijn'}, controleer of het nog niet bestaat en past bij hoe het project er nu voor staat, vertel eerst kort het plan, test het resultaat, zet niets online zonder mijn akkoord${repos.length ? ' en werk STATUS.md bij' : ''}.`,
+    'Schrijf in het Nederlands en geef alleen de prompt, in één codeblok, zodat ik hem in één keer kan kopiëren.',
+  ].join('\n\n'))}`;
+}
+
+/** Opent Claude Code met het project gekozen en een leeg veld, om de prompt uit de chat in te plakken. */
+export function leegLink(p: Project): string {
+  const repos = reposVan(p);
+  return `${NIEUW}?${repos.length === 1 ? `repo=${encodeURIComponent(repos[0]!)}` : ''}`;
+}
 
 /** Opent Claude Code om nieuwe voorstellen te schrijven als ze op zijn. `gehad` zijn de titels die al langskwamen. */
 export const aanvulLink = (p: Project, dataRepo: string, gehad: string[]): string => link(p, [...new Set([...reposVan(p), dataRepo])], [
