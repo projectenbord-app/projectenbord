@@ -173,7 +173,7 @@ Wacht op: niets
 
 ## Publiceren
 
-Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nodig: **Settings → Pages → Source: GitHub Actions**. De build werkt op elk subpad. Een open bord haalt een nieuwe versie op de achtergrond op, maar herlaadt nooit vanzelf: je ziet hem na **Vernieuwen** of als je de app opnieuw opent. Ook de projecten worden alleen bij het openen en met die knop opgehaald.
+Elke push naar `main` test, bouwt en publiceert via GitHub Actions. Eenmalig nodig: **Settings → Pages → Source: GitHub Actions**. De build werkt op elk subpad. Een open bord haalt een nieuwe versie op de achtergrond op, maar herlaadt nooit vanzelf: je ziet hem na **Vernieuwen** of als je de app opnieuw opent. Alleen een gedeeld bord herlaadt zelf, zodat de ontvanger alles uit de link ziet. Ook de projecten worden alleen bij het openen en met die knop opgehaald.
 
 ## Veiligheid
 

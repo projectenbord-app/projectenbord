@@ -43,7 +43,7 @@ const serviceWorker = (): Plugin => ({
     this.emitFile({
       type: 'asset',
       fileName: 'sw.js',
-      source: bron.replace(/^\/\/ __VERSIE__.*\n/m, '').replace('__VERSIE__', JSON.stringify(hash.digest('hex').slice(0, 12))).replace('__BESTANDEN__', JSON.stringify(bestanden)),
+      source: bron.replace(/^\/\/ __VERSIE__.*\r?\n/m, '').replace('__VERSIE__', JSON.stringify(hash.digest('hex').slice(0, 12))).replace('__BESTANDEN__', JSON.stringify(bestanden)),
     });
   },
 });

@@ -407,7 +407,9 @@ function vergeet(): void {
   });
 }
 
-const nieuweVersie = import.meta.env.PROD ? houdBij() : () => false;
+const verversGedeeld = () => { if (inDeel() && !slaatOp && !opslag?.staat.wachtend) location.reload(); };
+const nieuweVersie = import.meta.env.PROD ? houdBij(verversGedeeld) : () => false;
+window.addEventListener('hashchange', () => { if (nieuweVersie()) verversGedeeld(); });
 vernieuwKnop.addEventListener('click', () => {
   if (inVoorbeeld()) location.hash = '';
   else if (nieuweVersie() && !slaatOp && !opslag?.staat.wachtend) location.reload(); // haalt ook de gegevens op
