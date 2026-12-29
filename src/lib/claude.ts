@@ -10,17 +10,6 @@ export const reposVan = (p: Project): string[] => [...new Set(p.links.flatMap((l
   return m ? [m[1]!] : [];
 }))];
 
-function link(p: Project, repos: string[], opdracht: string[]): string {
-  const begin = repos.length
-    ? `Ik wil verder met ${eenRegel(p.naam)}. Lees eerst CLAUDE.md en STATUS.md.\n\nRepository: ${repos.join(', ')}`
-    : `Ik wil verder met ${eenRegel(p.naam)}. Dit project staat niet op GitHub, dus vraag me om de bestanden die je nodig hebt.${p.omschrijving ? `\n\nWaar het over gaat: ${eenRegel(p.omschrijving)}` : ''}`;
-  const slot = `Zet niets online zonder mijn akkoord.${repos.length ? ' Werk STATUS.md bij als er iets is veranderd.' : ''}`;
-  const tekst = encodeURIComponent([begin, ...opdracht, slot].join('\n\n'));
-  // De Claude-app opent alleen /code/new en kent hoogstens één repository. Meer kan alleen in de browser.
-  if (repos.length > 1) return `https://claude.ai/code?prompt=${tekst}&repositories=${repos.map(encodeURIComponent).join(',')}`;
-  return `https://claude.ai/code/new?${repos.length ? `repo=${encodeURIComponent(repos[0]!)}&` : ''}q=${tekst}`;
-}
-
 const NIEUW = 'https://claude.ai/code/new', CHAT = 'https://claude.ai/new';
 export type Systeem = 'android' | 'ios' | 'pc';
 /**
@@ -41,16 +30,17 @@ export function appLink(url: string, systeem: Systeem): string | null {
 
 /**
  * Opent een gewone chat die een uitgebreide prompt voor Claude Code schrijft. De chat kan niet bij de code.
- * `doel` maakt de zin "Schrijf een prompt voor Claude Code om …" af; `werk` zijn de afspraken voor deze opdracht.
+ * `doel` maakt de zin "Schrijf een prompt voor Claude Code om …" af; `werk` zijn de afspraken voor deze opdracht,
+ * `statusBij` of STATUS.md mee moet veranderen.
  */
-function chatLink(p: Project, uitleg: string | undefined, doel: string, extra: string[], werk: string): string {
+function chatLink(p: Project, uitleg: string | undefined, doel: string, extra: string[], werk: string, statusBij = true): string {
   const repos = reposVan(p), over = uitleg ?? p.omschrijving;
   const stand = ([['Laatste resultaat', p.resultaat], ['Volgende stap', p.volgendeStap], ['Wacht op', p.wachtOp]] as const).flatMap(([kop, t]) => (heeftInhoud(t) ? [`${kop}: ${eenRegel(t)}`] : []));
   return `${CHAT}?q=${encodeURIComponent([
     `Schrijf een prompt voor Claude Code om ${doel}`, ...extra,
     [`Over het project:${over ? ` ${eenRegel(over)}` : ''}`, repos.length ? `Repository: ${repos.join(', ')}` : 'Het staat niet op GitHub.', ...stand].join('\n'),
     'Maak de prompt uitgebreid en concreet: het doel, wat er wel en niet bij hoort, hoe het voor de gebruiker werkt, randgevallen, hoe het getest wordt en wanneer het klaar is. Laat weg wat hier niet past. Je kunt de code niet zien. Verzin dus geen bestanden of techniek, maar laat Claude Code dat eerst zelf uitzoeken.',
-    `Zet deze afspraken er ook in: ${repos.length ? 'lees eerst CLAUDE.md en STATUS.md' : 'vraag eerst om de bestanden die nodig zijn'}, ${werk}, zet niets online zonder mijn akkoord${repos.length ? ' en werk STATUS.md bij als er iets is veranderd' : ''}.`,
+    `Zet deze afspraken er ook in: ${repos.length ? 'lees eerst CLAUDE.md en STATUS.md' : 'vraag eerst om de bestanden die nodig zijn'}, ${werk}, zet niets online zonder mijn akkoord${repos.length && statusBij ? ' en werk STATUS.md bij als er iets is veranderd' : ''}.`,
     'Schrijf in het Nederlands en geef alleen de prompt, in één codeblok, zodat ik hem in één keer kan kopiëren.',
   ].join('\n\n'))}`;
 }
@@ -60,19 +50,31 @@ export const voorstelLink = (p: Project, v: Voorstel, uitleg?: string): string =
   [`Waarom het past: ${v.waarom}\nWat het moet opleveren: ${v.oplevert}`],
   'controleer of het nog niet bestaat en past bij hoe het project er nu voor staat, vertel eerst kort het plan, test het resultaat');
 
-/** Opent Claude Code met het project gekozen en een leeg veld, om de prompt uit de chat in te plakken. */
-export function leegLink(p: Project): string {
-  const repos = reposVan(p);
+/**
+ * Opent Claude Code met het project gekozen en een leeg veld, om de prompt uit de chat in te plakken. De Claude-app kent
+ * hoogstens één repository; met `erbij` zijn het er twee en kan het alleen in de browser.
+ */
+export function leegLink(p: Project, erbij?: string): string {
+  const repos = [...new Set([...reposVan(p), ...(erbij ? [erbij] : [])])];
+  if (erbij && repos.length > 1) return `https://claude.ai/code?repositories=${repos.map(encodeURIComponent).join(',')}`;
   return `${NIEUW}?${repos.length === 1 ? `repo=${encodeURIComponent(repos[0]!)}` : ''}`;
 }
 
-/** Opent Claude Code om nieuwe voorstellen te schrijven als ze op zijn. `gehad` zijn de titels die al langskwamen. */
-export const aanvulLink = (p: Project, dataRepo: string, gehad: string[]): string => link(p, [...new Set([...reposVan(p), dataRepo])], [
-  `Schrijf drie nieuwe voorstellen om dit project verder te brengen en voeg ze toe aan voorstellen.json in ${dataRepo}, achteraan de lijst onder "${p.id}". Laat de rest van dat bestand staan. Verander niets aan het project zelf.`,
-  'Lees eerst de code, zodat je niets voorstelt wat er al is. Elk voorstel bouwt voort op iets wat er al in zit en is in één sessie af te ronden. Wacht het project ergens op, kies dan iets wat daarbij helpt. Gaat het om de apotheek, dan mag er geen patiëntinformatie nodig zijn.',
-  'Elk voorstel heeft: id (kleine letters, cijfers en streepjes, nog niet gebruikt), grootte (klein, middel of groot), titel (tot 80 tekens), en idee, waarom en oplevert (elk een paar zinnen, tot 700 tekens). Schrijf in eenvoudig Nederlands.',
-  ...(gehad.length ? [`Deze heb ik al gehad, dus kom daar niet mee terug: ${gehad.join('; ')}.`] : []),
-]);
+/** Een chat die de prompt schrijft voor nieuwe voorstellen als ze op zijn. `gehad` zijn de titels die al langskwamen. */
+export const aanvulLink = (p: Project, dataRepo: string, gehad: string[], uitleg?: string): string => chatLink(p, uitleg,
+  `drie nieuwe voorstellen te bedenken die mijn project ${eenRegel(p.naam)} verder brengen.`,
+  [
+    `Neem deze eisen precies over in de prompt:\n${[
+      `Voeg de voorstellen toe aan voorstellen.json in de repository ${dataRepo}, achteraan de lijst onder "${p.id}". Laat de rest van dat bestand staan en verander niets aan het project zelf.`,
+      'Lees eerst de code, zodat je niets voorstelt wat er al is.',
+      'Elk voorstel bouwt voort op iets wat er al in zit en is in één sessie af te ronden. Wacht het project ergens op, kies dan iets wat daarbij helpt.',
+      'Gaat het om de apotheek, dan mag er geen patiëntinformatie nodig zijn.',
+      'Elk voorstel heeft: id (kleine letters, cijfers en streepjes, nog niet gebruikt), grootte (klein, middel of groot), titel (tot 80 tekens), en idee, waarom en oplevert (elk een paar zinnen, tot 700 tekens). Schrijf in eenvoudig Nederlands.',
+      ...(gehad.length ? [`Deze heb ik al gehad, dus kom daar niet mee terug: ${gehad.join('; ')}.`] : []),
+    ].map((t) => `- ${t}`).join('\n')}`,
+    'Bedenk zelf nog geen voorstellen: dat doet Claude Code, die de code wel kan zien.',
+  ],
+  'laat me de drie voorstellen eerst kort zien, controleer daarna of voorstellen.json nog geldige JSON is', false);
 
 /** Links voor de volgende stap en voor waar het project op wacht. Ook hier schrijft een gewone chat eerst de prompt. */
 export function claudeLinks(p: Project, uitleg?: string): { stap: string | null; wacht: string | null } {

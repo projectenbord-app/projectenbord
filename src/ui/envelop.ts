@@ -55,13 +55,14 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies, uitle
 
   function teken(focus: boolean): void {
     const e = a.nu();
+    const nieuw = e?.stand === 'op' && a.dataRepo ? aanvulLink(p, a.dataRepo, e.gehad, uitleg) : null;
     const terug = (v: Voorstel | null) => v && kies('Ongedaan maken', v, 'geopend');
     const delen = !e ? []
       : e.stand === 'dicht' ? dicht(e.voorstel)
       : e.stand === 'wacht' ? [el('p', { tabindex: '-1' }, `Maandag ${leesbaar(e.vanaf, vandaag)} ligt hier een nieuwe envelop.`), terug(e.terug)]
       : e.stand === 'op' ? [el('h3', { tabindex: '-1' }, e.gehad.length ? 'Alle enveloppen zijn open geweest' : 'Nog geen voorstellen'),
-        el('div', { class: 'naast' }, a.dataRepo && naarClaude('Nieuwe voorstellen laten schrijven', aanvulLink(p, a.dataRepo, e.gehad), 'knop vol'), terug(e.terug)),
-        el('p', { class: 'hint' }, 'Dit opent Claude Code met de opdracht al ingevuld.')]
+        el('div', { class: 'naast' }, nieuw && naarClaude('Nieuwe voorstellen laten schrijven', nieuw, 'knop vol'), terug(e.terug)),
+        nieuw && promptHint(leegLink(p, a.dataRepo!), nieuw)]
       : open(e.voorstel, e.stand === 'bezig');
     vak.replaceChildren(...delen.filter((x) => x !== null));
     if (focus) vak.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });

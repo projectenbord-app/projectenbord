@@ -30,7 +30,7 @@ Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
 ## Oppakken met Claude
 
-Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar een gewone Claude-chat met de vraag om er een uitgebreide prompt voor Claude Code van te maken. Je verstuurt de vraag zelf en plakt het antwoord in Claude Code; de link onder de knoppen opent dat met het juiste project. De knoppen openen de Claude-app, op je telefoon en op de pc. Heb je die niet, dan staat eronder een link voor de browser. Op de pc kies je de map of repository zelf; de naam staat in de vraag. Nieuwe voorstellen laten schrijven gaat over twee repositories en opent daarom altijd de browser. De tekst gaat via het adres van de link naar Claude; zet daarom niets vertrouwelijks in `STATUS.md`.
+Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar een gewone Claude-chat met de vraag om er een uitgebreide prompt voor Claude Code van te maken. Je verstuurt de vraag zelf en plakt het antwoord in Claude Code; de link onder de knoppen opent dat met het juiste project. De knoppen openen de Claude-app, op je telefoon en op de pc. Heb je die niet, dan staat eronder een link voor de browser. Op de pc kies je de map of repository zelf; de naam staat in de vraag. Nieuwe voorstellen laten schrijven begint ook in een chat, maar gaat over twee repositories. De Claude-app kent er maar één, dus Claude Code opent daarvoor in de browser. De tekst gaat via het adres van de link naar Claude; zet daarom niets vertrouwelijks in `STATUS.md`.
 
 ## Voorstel in een envelop
 

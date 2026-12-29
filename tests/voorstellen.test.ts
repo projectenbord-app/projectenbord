@@ -98,8 +98,15 @@ describe('links voor voorstellen', () => {
     expect(appLink(leegLink(p), 'pc')).toBe('claude://code/new?repo=voorbeeld%2Fweerstation');
   });
   it('vraagt om nieuwe zonder de oude te herhalen', () => {
-    const q = lees(aanvulLink(p, 'voorbeeld/projectenbord-data', ['Titel een']));
-    expect(q.get('prompt')).toContain('kom daar niet mee terug: Titel een.');
-    expect(q.get('repositories')).toBe('voorbeeld/weerstation,voorbeeld/projectenbord-data');
+    const l = aanvulLink(p, 'voorbeeld/projectenbord-data', ['Titel een']), q = lees(l).get('q')!;
+    expect(l).toMatch(/^https:\/\/claude\.ai\/new\?q=/);
+    for (const t of ['kom daar niet mee terug: Titel een.', 'voorstellen.json in de repository voorbeeld/projectenbord-data', 'onder "repo:weerstation"', 'tot 700 tekens']) expect(q).toContain(t);
+    expect(q).not.toContain('werk STATUS.md bij');
+  });
+  it('opent Claude Code voor nieuwe voorstellen met beide repositories, in de browser', () => {
+    const l = leegLink(p, 'voorbeeld/projectenbord-data');
+    expect(lees(l).get('repositories')).toBe('voorbeeld/weerstation,voorbeeld/projectenbord-data');
+    expect(appLink(l, 'android')).toBeNull();
+    expect(leegLink({ ...p, links: [] }, 'voorbeeld/projectenbord-data')).toBe('https://claude.ai/code/new?repo=voorbeeld%2Fprojectenbord-data');
   });
 });
