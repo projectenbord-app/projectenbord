@@ -1,5 +1,5 @@
 import { tokenProbleem } from '../lib/opslag';
-import { el, knop } from './dom';
+import { el, knop, kruisje } from './dom';
 
 const FOUT_OPSLAAN = 'Deze browser staat opslaan niet toe. Gebruik geen privévenster.';
 
@@ -59,7 +59,7 @@ export function openInstellingen(dialoog: HTMLDialogElement, o: InstellingenOpti
     o.vergeet();
   });
   const stand = (er: boolean, wat: string) => el('p', {}, er ? `Er staat een ${wat} op dit apparaat. Vul een nieuw token in om het te vervangen.` : `Er staat nog geen ${wat} op dit apparaat.`);
-  dialoog.replaceChildren(el('div', { class: 'stapel' },
+  dialoog.replaceChildren(kruisje(dialoog), el('div', { class: 'stapel' },
     el('h2', { id: 'dialoog-titel' }, 'Instellingen'),
     stand(o.leestoken, 'leestoken'), leesFormulier((t) => { o.bewaarLees(t); dialoog.close(); }),
     o.leestoken && el('section', { class: 'stapel' },
@@ -69,7 +69,6 @@ export function openInstellingen(dialoog: HTMLDialogElement, o: InstellingenOpti
       el('h3', {}, 'Vormgeving'), el('p', {}, o.vormgeving ?? 'De kleuren en beelden uit projectenbord-data zijn geladen.')),
     el('section', { class: 'stapel' },
       el('h3', {}, 'Dit apparaat vergeten'),
-      el('p', { class: 'hint' }, 'Wist de tokens, projectgegevens en beelden uit deze browser. De tokens zelf trek je in op GitHub.'), wis),
-    knop('Sluiten', () => dialoog.close())));
+      el('p', { class: 'hint' }, 'Wist de tokens, projectgegevens en beelden uit deze browser. De tokens zelf trek je in op GitHub.'), wis)));
   dialoog.showModal();
 }

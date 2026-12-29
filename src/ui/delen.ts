@@ -2,7 +2,7 @@ import type { Project } from '../lib/bord';
 import { beeldsoort } from '../lib/beelden';
 import { haalOpenbaar, maakDeel, MAX_LINK, type Gedeeld, type GedeeldBord } from '../lib/deel';
 import type { Vlak } from './bord';
-import { el, knop } from './dom';
+import { el, knop, kruisje } from './dom';
 
 /** `beeld` is het adres van het plaatje dat mee moet in de link. */
 export interface Deelbaar extends Gedeeld { id: string; aan: boolean; beeld: string | null }
@@ -75,7 +75,7 @@ export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deel
   };
   const bekijk = async () => { const d = await maak(); if (d) { dialoog.close(); location.hash = new URL(d.url).hash; } };
   const kanDelen = typeof navigator.share === 'function';
-  dialoog.replaceChildren(el('div', { class: 'stapel' },
+  dialoog.replaceChildren(kruisje(dialoog), el('div', { class: 'stapel' },
     el('h2', { id: 'dialoog-titel' }, 'Delen'),
     el('p', {}, 'Je stuurt een link waarmee iedereen de gekozen projecten met hun uitleg ziet en de apps kan openen. Je token, status, volgende stap en wat je afwacht gaan niet mee.'),
     el('label', { for: 'deel-titel' }, 'Titel'), veld,
@@ -86,8 +86,7 @@ export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deel
       kanDelen && knop('Delen', () => void deel(), 'hoofd'),
       knop('Link kopiëren', () => void kopieer(), kanDelen ? '' : 'hoofd'),
       knop('Eerst bekijken', () => void bekijk())),
-    stand,
-    knop('Sluiten', () => dialoog.close())));
+    stand));
   dialoog.showModal();
 }
 

@@ -1,13 +1,13 @@
 import type { Conflict, Data, Item, Kant, Waarde } from '../lib/data';
 import { isDatum, lokaleDatum } from '../lib/datum';
 import { STATUSSEN, veiligeUrl } from '../lib/status';
-import { el, knop } from './dom';
+import { el, knop, kruisje } from './dom';
 
 type Wijzig = (mutatie: (d: Data) => void) => void;
 const nieuwId = (soort: string) => `${soort}:${crypto.randomUUID()}`;
 
 function toon(dialoog: HTMLDialogElement, titel: string, ...inhoud: (Node | false)[]): void {
-  dialoog.replaceChildren(el('div', { class: 'stapel' }, el('h2', { id: 'dialoog-titel' }, titel), ...inhoud));
+  dialoog.replaceChildren(kruisje(dialoog), el('div', { class: 'stapel' }, el('h2', { id: 'dialoog-titel' }, titel), ...inhoud));
   if (!dialoog.open) dialoog.showModal();
   dialoog.scrollTop = 0;
 }
@@ -134,8 +134,7 @@ export function openBeheer(dialoog: HTMLDialogElement, repos: string[], lees: ()
         if (anders.length) wijzig((d) => { for (const [r, aan] of anders) if (aan) delete d.verborgen[r]; else d.verborgen[r] = { verborgen: true }; });
         dialoog.close();
         return null;
-      })),
-    knop('Sluiten', () => dialoog.close()));
+      })));
 }
 
 const VELDEN: Record<string, string> = { naam: 'naam', omschrijving: 'zin', status: 'status', volgendeStap: 'volgende stap', resultaat: 'laatste resultaat', wachtOp: 'wacht op', laatstGewerkt: 'laatst gewerkt', deadline: 'deadline', liveUrl: 'link', repos: 'repositories' };

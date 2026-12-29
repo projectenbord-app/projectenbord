@@ -23,7 +23,7 @@
 /* Zonder tikkleur licht een naam niet blauw op als je hem ingedrukt houdt. */
 /* Omlaag trekken herlaadt of verschuift de pagina niet; vernieuwen gaat met de knop. */
 html, body { overscroll-behavior: none; }
-html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html { scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button:not(.naar):active:not(:disabled) { opacity: 0.7; }
 /* Lang indrukken selecteert niets. In invoervelden blijft selecteren en plakken werken, anders kan er geen token in. */
 /* dialog staat er apart bij: browsers zetten selecteren in een open venster zelf weer aan. */
@@ -262,6 +262,17 @@ dl { display: grid; gap: 2px; width: 100%; }
 dt { color: var(--zacht); font-size: 15px; }
 dd { margin-bottom: 10px; font-size: 18px; }
 dialog { width: min(36rem, calc(100vw - 20px)); max-height: calc(100dvh - 32px); padding: 26px 24px; border: 0; border-radius: 30px; background: var(--grond); color: var(--inkt); }
+/* Geen scrollbalk; een zachte rand onderaan laat zien dat er nog meer staat. Aan het eind valt die over lege ruimte. */
+dialog { scrollbar-width: none; }
+dialog::-webkit-scrollbar { display: none; }
+dialog::after { content: ''; position: sticky; z-index: 2; bottom: -26px; display: block; height: 36px; margin: -10px -24px -26px; background: linear-gradient(transparent, var(--grond)); pointer-events: none; }
+.kruisje { position: sticky; z-index: 3; top: 0; height: 0; }
+.kruisje button { position: absolute; top: -12px; right: -10px; width: 44px; padding: 0; border: 0; background: color-mix(in srgb, var(--inkt) 12%, var(--grond)); }
+.kruisje button:hover:not(:disabled) { background: color-mix(in srgb, var(--inkt) 24%, var(--grond)); }
+.kruisje span { position: relative; width: 16px; height: 16px; }
+.kruisje span::before, .kruisje span::after { content: ''; position: absolute; top: 6.5px; left: -1px; width: 18px; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
+.kruisje span::after { transform: rotate(-45deg); }
+.kruisje + .stapel > h2 { padding-right: 44px; font-size: clamp(26px, 8vw, 34px); hyphens: auto; }
 dialog::backdrop { background: rgba(16, 16, 24, 0.72); }
 dialog h2 { overflow-wrap: anywhere; font-size: 34px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
 dialog h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
@@ -277,7 +288,7 @@ legend { padding: 0; font-weight: 650; }
 .claude .knop { flex: 1 1 auto; background: var(--inkt); color: var(--grond); }
 .claude .knop:hover { background: color-mix(in srgb, var(--inkt) 82%, var(--grond)); }
 @media (prefers-color-scheme: dark) { dialog { border: 2px solid var(--lijn); } }
-/* Open app, GitHub en Sluiten passen naast elkaar op één rij. */
+/* Open bestand, Open app en GitHub passen naast elkaar op één rij. */
 .onder { width: 100%; }
 .onder { gap: 6px; }
 .onder > * { flex: 1 1 auto; padding: 0 4px; font-size: 15px; }

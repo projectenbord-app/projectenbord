@@ -18,3 +18,11 @@ export function knop(tekst: string, bijKlik: () => void, klasse = ''): HTMLButto
   b.addEventListener('click', bijKlik);
   return b;
 }
+
+/** Rond kruisje rechtsboven in een venster. Het blijft in beeld als je scrolt. */
+export function kruisje(dialoog: HTMLDialogElement): HTMLElement {
+  const b = knop('', () => dialoog.close());
+  b.setAttribute('aria-label', 'Sluiten');
+  b.append(el('span', { 'aria-hidden': 'true' }));
+  return el('div', { class: 'kruisje' }, b);
+}

@@ -5,7 +5,7 @@ import { heeftInhoud, veiligeUrl } from '../lib/status';
 import { verdeel, verdeelBlok, type Breedte } from '../lib/verdeling';
 import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { laatLeven } from './beweging';
-import { el, knop } from './dom';
+import { el, knop, kruisje } from './dom';
 import { maakEnvelop, type EnvelopActies } from './envelop';
 import { naarClaude, promptHint } from './naarclaude';
 
@@ -182,7 +182,7 @@ function teken(o: TekenOpties): void {
 }
 
 export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string, a: Acties): void {
-  const sluit = () => dialoog.close();
+  const sluit = () => dialoog.close(), bestand = p.bestand && el('a', { class: 'knop', href: p.bestand }, 'Open bestand');
   const rij = (kop: string, tekst: string | null | false) => (tekst ? [el('dt', {}, kop), el('dd', {}, tekst)] : []);
   const STAND = { bezig: 'Bezig', pauze: 'Pauze', idee: 'Idee', klaar: 'Klaar' };
   const links = p.links.map((l) => {
@@ -201,7 +201,7 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     post.style.setProperty('--vlak', k.achtergrond);
     post.style.setProperty('--tekst', k.tekst);
   }
-  dialoog.replaceChildren(el('div', { class: 'stapel' },
+  dialoog.replaceChildren(kruisje(dialoog), el('div', { class: 'stapel' },
     el('h2', { id: 'dialoog-titel' }, p.naam),
     p.omschrijving && el('p', {}, p.omschrijving),
     p.problemen.length > 0 && el('div', { class: 'probleem' }, el('p', {}, el('b', {}, foutKop(p))), ...p.problemen.map((t) => el('p', {}, `${t}.`))),
@@ -218,7 +218,7 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
       promptHint(leegLink(p), (claude.stap ?? claude.wacht)!, claude.stap && claude.wacht)),
     post,
     knoppen.some(Boolean) && el('div', { class: 'naast' }, ...knoppen),
-    el('div', { class: 'naast onder' }, p.bestand && el('a', { class: 'knop', href: p.bestand }, 'Open bestand'), ...links, knop('Sluiten', sluit))));
+    (bestand || links.some(Boolean)) && el('div', { class: 'naast onder' }, bestand, ...links)));
   if (!dialoog.open) dialoog.showModal();
   dialoog.scrollTop = 0;
 }
