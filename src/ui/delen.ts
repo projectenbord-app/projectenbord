@@ -39,13 +39,14 @@ async function krimp(url: string, max: number, grond: string): Promise<Gedeeld['
   return null;
 }
 
-/** Kiezen wat je deelt en de link versturen. `onthoud` krijgt de gekozen projecten. */
-export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deelbaar[], onthoud: (ids: string[]) => void): void {
+/** Kiezen wat je deelt en de link versturen. `inGroepen`: hoe het vinkje voor groepen begint. `onthoud` krijgt de gekozen projecten. */
+export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deelbaar[], inGroepen: boolean, onthoud: (ids: string[]) => void): void {
   const veld = el('input', { id: 'deel-titel', value: titel, maxlength: '60', autocomplete: 'off' });
   const vinkjes = lijst.map((p) => {
     const i = el('input', { type: 'checkbox', checked: p.aan });
     return { p, i, rij: el('label', { class: 'vinkje' }, i, el('span', {}, p.naam)) };
   });
+  const groepen = el('input', { type: 'checkbox', checked: inGroepen });
   const stand = el('p', { class: 'hint', role: 'status' });
   // Meteen beginnen: kopiëren en delen moeten kort na de klik gebeuren.
   const mee = lijst.filter((p) => p.beeld && !p.repo), max = Math.max(KLEINST, Math.min(GROOTST, RUIMTE / mee.length));
@@ -55,7 +56,7 @@ export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deel
     if (!gekozen.length) { stand.textContent = 'Kies minstens één project.'; return null; }
     onthoud(gekozen.map((p) => p.id));
     const t = veld.value.trim() || 'Mijn projecten';
-    const projecten = await Promise.all(gekozen.map(async (p) => ({ ...p, mee: await plaatjes.get(p.id) ?? null })));
+    const projecten = await Promise.all(gekozen.map(async (p) => ({ ...p, mee: await plaatjes.get(p.id) ?? null, groep: groepen.checked ? p.groep : null })));
     const deel = await maakDeel({ titel: t, projecten });
     if (deel.length > MAX_LINK) { stand.textContent = 'De link wordt te lang door de plaatjes. Kies minder projecten.'; return null; }
     return { titel: t, url: `${location.origin}${location.pathname}${deel}` };
@@ -79,6 +80,7 @@ export function openDelen(dialoog: HTMLDialogElement, titel: string, lijst: Deel
     el('p', {}, 'Je stuurt een link waarmee iedereen de gekozen projecten ziet en de apps kan openen. Je token, status, volgende stap en wat je afwacht gaan niet mee.'),
     el('label', { for: 'deel-titel' }, 'Titel'), veld,
     el('fieldset', {}, el('legend', {}, 'Projecten'), ...vinkjes.map((x) => x.rij)),
+    lijst.some((p) => p.groep) && el('label', { class: 'vinkje' }, groepen, el('span', {}, 'Groepen laten zien')),
     el('p', { class: 'hint' }, 'De link is een momentopname. Een link die je hebt verstuurd, kun je niet intrekken.'),
     el('div', { class: 'naast' },
       kanDelen && knop('Delen', () => void deel(), 'hoofd'),
@@ -95,6 +97,7 @@ export function gedeeldeVlakken(b: GedeeldBord, bij: () => void): Vlak[] {
     id: `deel:${g.naam}`, naam: g.naam, omschrijving: null, deadline: null, resultaat: null, volgendeStap: null, wachtOp: null, problemen: [],
     status: 'bezig', laatstGewerkt: '',
     links: g.url ? [{ tekst: 'Open app', url: g.url }] : [], soort: 'eigen' satisfies Project['soort'], keuze: null, vraag: false,
+    ...(g.groep ? { groep: { id: g.groep, naam: g.groep } } : {}),
     stijl: g.stijl, beeld: null, film: null, kijk: true,
   }));
   const adres = (x: Blob | null) => x && { url: URL.createObjectURL(x), soort: x.type };

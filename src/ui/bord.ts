@@ -1,4 +1,4 @@
-import { MAX_NU, maakBlokken, maakBord, past, type Project } from '../lib/bord';
+import { inBlokken, MAX_NU, maakBlokken, maakBord, past, type Project } from '../lib/bord';
 import { claudeLinks } from '../lib/claude';
 import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
@@ -150,16 +150,16 @@ function teken(o: TekenOpties): void {
     return;
   }
   const f = (l: Vlak[]) => l.filter((p) => past(p, o.zoek));
+  // Een gedeeld bord houdt de volgorde van de afzender en kent geen statussen.
+  const kijk = o.vlakken.length > 0 && o.vlakken.every((p) => p.kijk);
   if (o.groepen) {
-    o.doel.replaceChildren(el('div', { class: 'blokken' }, ...maakBlokken(o.vlakken).map((b) => ({ ...b, leden: f(b.leden) })).filter((b) => b.leden.length > 0).map((b) => {
+    o.doel.replaceChildren(el('div', { class: 'blokken' }, ...(kijk ? inBlokken : maakBlokken)(o.vlakken).map((b) => ({ ...b, leden: f(b.leden) })).filter((b) => b.leden.length > 0).map((b) => {
       const breedtes = verdeelBlok(b.leden.length);
       return el('section', { class: 'blok' }, el('h2', {}, b.naam), el('div', { class: 'raster' }, ...b.leden.map((p, i) => maakVlak(p, breedtes[i]!, 'gewoon', o))));
     })));
     return;
   }
   const heel = maakBord(o.vlakken);
-  // Een gedeeld bord houdt de volgorde van de afzender en kent geen statussen.
-  const kijk = o.vlakken.length > 0 && o.vlakken.every((p) => p.kijk);
   const groepen: [string, Vlak[]][] = kijk ? [['Projecten', o.vlakken.slice(0, MAX_NU)], ['Meer projecten', o.vlakken.slice(MAX_NU)], ['', []], ['', []], ['', []], ['', []]] : [
     ['Nu', f(heel.nu)], ['Ook bezig', f(heel.ookBezig)], ['Status ontbreekt', f(heel.zonderStatus)],
     ['Pauze', f(heel.pauze)], ['Ideeën', f(heel.ideeen)], ['Klaar', f(heel.klaar)],

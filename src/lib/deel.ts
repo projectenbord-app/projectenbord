@@ -22,6 +22,8 @@ export interface Gedeeld {
   film: 'webm' | 'svg' | null;
   /** Verkleind plaatje in de link zelf, voor wat niet uit een openbare repository kan komen. */
   mee: Uint8Array<ArrayBuffer> | null;
+  /** Naam van de groep, als de afzender die laat zien. */
+  groep: string | null;
 }
 export interface GedeeldBord { titel: string | null; projecten: Gedeeld[] }
 
@@ -29,7 +31,7 @@ const naarTekst = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCo
 const naarBytes = (t: string) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export async function maakDeel(b: GedeeldBord): Promise<string> {
-  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined, b: p.mee && !p.repo ? naarTekst(p.mee) : undefined })) });
+  const json = JSON.stringify({ v: 1, t: b.titel, p: b.projecten.map((p) => ({ n: p.naam, a: p.stijl.achtergrond, k: p.stijl.tekst, w: p.stijl.vorm, o: p.stijl.alt, u: p.url ?? undefined, r: p.repo ?? undefined, f: p.film ?? undefined, b: p.mee && !p.repo ? naarTekst(p.mee) : undefined, g: p.groep ?? undefined })) });
   const klein = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return DEEL + naarTekst(new Uint8Array(await new Response(klein).arrayBuffer()));
 }
@@ -74,6 +76,7 @@ export async function leesDeel(hash: string): Promise<GedeeldBord | null> {
         naam, stijl: { ...(achtergrond && { achtergrond }), ...(tekst && { tekst }), ...(w && { vorm: w }), ...(alt && { alt }) },
         url: typeof r['u'] === 'string' ? veiligeUrl(r['u']) : null, repo, film: repo && (r['f'] === 'webm' || r['f'] === 'svg') ? r['f'] : null,
         mee: repo ? null : leesMee(r['b']),
+        groep: typeof r['g'] === 'string' ? r['g'].trim().slice(0, 60) || null : null,
       }];
     });
     return projecten.length ? { titel: vorm.titel, projecten } : null;

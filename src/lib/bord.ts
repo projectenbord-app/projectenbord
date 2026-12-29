@@ -144,10 +144,10 @@ export function maakBord<P extends Project>(projecten: P[]): Bord<P> {
 
 export interface Blok<P extends Project = Project> { id: string; naam: string; leden: P[] }
 
-/** Zet bij elkaar wat bij elkaar hoort, in de volgorde van het bord. De groep met het urgentste project staat voorop, de rest achteraan. */
-export function maakBlokken<P extends Project>(projecten: P[]): Blok<P>[] {
+/** Zet bij elkaar wat bij elkaar hoort en houdt de volgorde aan. Wat geen groep heeft, staat achteraan. */
+export function inBlokken<P extends Project>(rij: P[]): Blok<P>[] {
   const blokken = new Map<string, Blok<P>>(), rest: Blok<P> = { id: '', naam: 'Overig', leden: [] };
-  for (const p of (Object.values(maakBord(projecten)) as P[][]).flat()) {
+  for (const p of rij) {
     if (!p.groep) { rest.leden.push(p); continue; }
     const blok = blokken.get(p.groep.id) ?? { ...p.groep, leden: [] };
     blok.leden.push(p);
@@ -155,6 +155,9 @@ export function maakBlokken<P extends Project>(projecten: P[]): Blok<P>[] {
   }
   return [...blokken.values(), ...(rest.leden.length ? [rest] : [])];
 }
+
+/** Blokken in de volgorde van het bord: de groep met het urgentste project staat voorop. */
+export const maakBlokken = <P extends Project>(projecten: P[]): Blok<P>[] => inBlokken((Object.values(maakBord(projecten)) as P[][]).flat());
 
 const plat = (t: string) => t.normalize('NFD').replace(/[\p{M}'’‘]/gu, '').toLowerCase();
 

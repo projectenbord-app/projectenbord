@@ -265,7 +265,7 @@ function tekenDeel(): void {
   id('titel').textContent = titel;
   melding.hidden = true;
   bijgewerkt.textContent = '';
-  if (gedeeld.vlakken.length) { tekenBord({ doel: bord, vlakken: gedeeld.vlakken, zoek: '', vandaag: vandaag(), acties: { ...acties(), opslaan: 'nee' }, details: () => undefined }); return; }
+  if (gedeeld.vlakken.length) { tekenBord({ doel: bord, vlakken: gedeeld.vlakken, zoek: '', vandaag: vandaag(), acties: { ...acties(), opslaan: 'nee' }, details: () => undefined, groepen: gedeeld.vlakken.some((p) => p.groep) }); return; }
   const p = document.createElement('p');
   p.className = 'leeg-bord';
   p.textContent = gedeeld.klaar ? 'Deze link klopt niet of is niet helemaal gekopieerd. Vraag de afzender om een nieuwe.' : 'Bord openen…';
@@ -281,7 +281,7 @@ function deelbaar(): Deelbaar[] {
     const app = v.links.find((l) => l.tekst.startsWith('Open')) ?? null, { accent: _, ...stijl } = v.stijl;
     return {
       id: v.id, naam: v.naam, stijl, url: app?.url ?? null, repo, film: repo && v.film ? (v.film.soort.startsWith('video/') ? 'webm' : 'svg') : null,
-      mee: null, beeld: repo || v.stijl.vorm === 'streepjes' ? null : v.beeld, aan: eerder ? eerder.includes(v.id) || (!!v.groep && eerder.includes(v.groep.id)) : !!(naam && openbaar.has(naam) && app),
+      mee: null, groep: v.groep?.naam ?? null, beeld: repo || v.stijl.vorm === 'streepjes' ? null : v.beeld, aan: eerder ? eerder.includes(v.id) || (!!v.groep && eerder.includes(v.groep.id)) : !!(naam && openbaar.has(naam) && app),
     };
   });
 }
@@ -417,7 +417,7 @@ id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog
   leestoken: token !== null, schrijftoken: schrijftoken !== null, wachtend: !!opslag?.staat.wachtend,
   vormgeving: [vormMelding, eigenMelding].filter(Boolean).join(' ') || null, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
 }));
-deelKnop.addEventListener('click', () => openDelen(dialoog, vorm.titel ?? 'Mijn projecten', deelbaar(), bewaarGedeeld));
+deelKnop.addEventListener('click', () => openDelen(dialoog, vorm.titel ?? 'Mijn projecten', deelbaar(), groepsweergave, bewaarGedeeld));
 indelingKnop.addEventListener('click', () => { bewaarGroepsweergave(groepsweergave = !groepsweergave); teken(); });
 naarBord.addEventListener('click', () => { location.hash = ''; });
 const eigenProject = () => { const d = leesData(); if (d) openEigenProject(dialoog, d, null, wijzig); };
