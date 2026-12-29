@@ -12,13 +12,25 @@ export const reposVan = (p: Project): string[] => [...new Set(p.links.flatMap((l
 
 function link(p: Project, repos: string[], opdracht: string[]): string {
   const begin = repos.length
-    ? `Ik wil verder met ${eenRegel(p.naam)}. Lees eerst CLAUDE.md en STATUS.md.`
+    ? `Ik wil verder met ${eenRegel(p.naam)}. Lees eerst CLAUDE.md en STATUS.md.\n\nRepository: ${repos.join(', ')}`
     : `Ik wil verder met ${eenRegel(p.naam)}. Dit project staat niet op GitHub, dus vraag me om de bestanden die je nodig hebt.${p.omschrijving ? `\n\nWaar het over gaat: ${eenRegel(p.omschrijving)}` : ''}`;
   const slot = `Zet niets online zonder mijn akkoord.${repos.length ? ' Werk STATUS.md bij als er iets is veranderd.' : ''}`;
   const tekst = encodeURIComponent([begin, ...opdracht, slot].join('\n\n'));
   // De Claude-app opent alleen /code/new en kent hoogstens één repository. Meer kan alleen in de browser.
   if (repos.length > 1) return `https://claude.ai/code?prompt=${tekst}&repositories=${repos.map(encodeURIComponent).join(',')}`;
   return `https://claude.ai/code/new?${repos.length ? `repo=${encodeURIComponent(repos[0]!)}&` : ''}q=${tekst}`;
+}
+
+const NIEUW = 'https://claude.ai/code/new';
+/**
+ * Hetzelfde adres, maar dan rechtstreeks voor de Claude-app: een gewone link opent op de pc altijd de browser, en op een
+ * telefoon alleen de app als die daar is ingesteld voor claude.ai. Op Android valt de link zelf terug op de browser als
+ * de app ontbreekt. null als de app deze link niet kent.
+ */
+export function appLink(url: string, android: boolean): string | null {
+  if (!url.startsWith(`${NIEUW}?`)) return null;
+  const rest = `code/new${url.slice(NIEUW.length)}`;
+  return android ? `intent://${rest}#Intent;scheme=claude;package=com.anthropic.claude;S.browser_fallback_url=${encodeURIComponent(url)};end` : `claude://${rest}`;
 }
 
 /** Opent Claude Code met een voorstel uit de envelop. */

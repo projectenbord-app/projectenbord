@@ -3,6 +3,7 @@ import { aanvulLink, voorstelLink } from '../lib/claude';
 import { leesbaar } from '../lib/datum';
 import type { Envelop, Voorstel, Voorstelkeuze } from '../lib/voorstellen';
 import { el, knop } from './dom';
+import { claudeHint, naarClaude } from './naarclaude';
 
 export interface EnvelopActies {
   /** false: nu even niet, bijvoorbeeld offline. */
@@ -24,7 +25,6 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
     b.disabled = !a.kan;
     return b;
   };
-  const naar = (tekst: string, url: string) => el('a', { class: 'knop vol', href: url, target: '_blank', rel: 'noopener noreferrer' }, tekst);
 
   function dicht(v: Voorstel): Node[] {
     const open = el('button', { type: 'button', class: `envelop ${v.grootte}`, 'aria-label': `Envelop openen, ${v.grootte} voorstel` },
@@ -40,7 +40,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
   }
 
   function open(v: Voorstel, bezig: boolean): Node[] {
-    const verder = naar('Verder in Claude Code', voorstelLink(p, v));
+    const url = voorstelLink(p, v), verder = naarClaude('Verder in Claude Code', url, 'knop vol');
     // Pas na de klik opnieuw tekenen, anders verdwijnt de link terwijl de browser hem nog opent.
     if (!bezig && a.kan) verder.addEventListener('click', () => { setTimeout(() => { a.zet(v, 'bezig'); teken(false); }); });
     return [el('div', { class: 'brief-open' },
@@ -50,7 +50,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
       el('h4', {}, 'Waarom het past'), el('p', {}, v.waarom),
       el('h4', {}, 'Wat het oplevert'), el('p', {}, v.oplevert)),
     el('div', { class: 'naast' }, verder, bezig && kies('Klaar', v, 'klaar'), kies(bezig ? 'Toch niets voor mij' : 'Niets voor mij', v, 'niets')),
-    el('p', { class: 'hint' }, 'De prompt staat klaar. Je verstuurt hem zelf.')];
+    claudeHint(url)];
   }
 
   function teken(focus: boolean): void {
@@ -60,7 +60,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies): HTML
       : e.stand === 'dicht' ? dicht(e.voorstel)
       : e.stand === 'wacht' ? [el('p', { tabindex: '-1' }, `Maandag ${leesbaar(e.vanaf, vandaag)} ligt hier een nieuwe envelop.`), terug(e.terug)]
       : e.stand === 'op' ? [el('h3', { tabindex: '-1' }, e.gehad.length ? 'Alle enveloppen zijn open geweest' : 'Nog geen voorstellen'),
-        el('div', { class: 'naast' }, a.dataRepo && naar('Nieuwe voorstellen laten schrijven', aanvulLink(p, a.dataRepo, e.gehad)), terug(e.terug)),
+        el('div', { class: 'naast' }, a.dataRepo && naarClaude('Nieuwe voorstellen laten schrijven', aanvulLink(p, a.dataRepo, e.gehad), 'knop vol'), terug(e.terug)),
         el('p', { class: 'hint' }, 'Dit opent Claude Code met de opdracht al ingevuld.')]
       : open(e.voorstel, e.stand === 'bezig');
     vak.replaceChildren(...delen.filter((x) => x !== null));

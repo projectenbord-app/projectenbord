@@ -7,6 +7,7 @@ import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { laatLeven } from './beweging';
 import { el, knop } from './dom';
 import { maakEnvelop, type EnvelopActies } from './envelop';
+import { claudeHint, naarClaude } from './naarclaude';
 
 export interface Acties {
   /** nee: alleen-lezen. uit: nu even niet, bijvoorbeeld offline. */
@@ -189,7 +190,6 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     return url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst);
   });
   const claude = claudeLinks(p);
-  const naarClaude = (tekst: string, url: string | null) => url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, tekst);
   const knoppen = a.opslaan === 'nee' ? [] : [
     ...(p.vraag ? vraagKnoppen(p, a, sluit) : []),
     p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
@@ -214,8 +214,8 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
       ...rij('Laatst gewerkt', `${hoofdletter(geleden(p.laatstGewerkt, vandaag))} (${leesbaar(p.laatstGewerkt, vandaag)})`)),
     (claude.stap || claude.wacht) && el('div', { class: 'claude' },
       el('h3', {}, 'Oppakken in Claude Code'),
-      el('div', { class: 'naast' }, naarClaude('Volgende stap', claude.stap), naarClaude('Wacht op', claude.wacht)),
-      el('p', { class: 'hint' }, 'De prompt staat klaar. Je verstuurt hem zelf.')),
+      el('div', { class: 'naast' }, claude.stap && naarClaude('Volgende stap', claude.stap), claude.wacht && naarClaude('Wacht op', claude.wacht)),
+      claudeHint((claude.stap ?? claude.wacht)!)),
     post,
     knoppen.some(Boolean) && el('div', { class: 'naast' }, ...knoppen),
     el('div', { class: 'naast onder' }, p.bestand && el('a', { class: 'knop', href: p.bestand }, 'Open bestand'), ...links, knop('Sluiten', sluit))));
