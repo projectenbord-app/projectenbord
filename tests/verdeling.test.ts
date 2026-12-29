@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { drieBreed, vierBreed, verdeel, type Aantallen } from '../src/lib/verdeling';
+import { drieBreed, vierBreed, verdeel, type Aantallen, verdeelBlok } from '../src/lib/verdeling';
 
 /** Vult rijen van links naar rechts en geeft de breedte van elke rij. */
 function rijen(b: number[], vol: number): number[] {
@@ -21,6 +21,14 @@ describe('rijverdeling', () => {
         expect(f(n)).toHaveLength(n);
         expect(rijen(f(n), 12).every((r) => r === 12)).toBe(true);
       }
+    }
+  });
+  test('een blok heeft geen gaten', () => {
+    for (let n = 0; n <= 13; n++) {
+      const b = verdeelBlok(n);
+      expect(b).toHaveLength(n);
+      expect(rijen(b.map((x) => x.pc), 12).every((r) => r === 12)).toBe(true);
+      for (const k of ['midden', 'smal'] as const) expect(rijen(b.map((x) => x[k]), 2).every((r) => r === 2)).toBe(true);
     }
   });
   test('geen gaten, hoe de projecten ook over de groepen zijn verdeeld', () => {

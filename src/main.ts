@@ -6,7 +6,7 @@ import type { Data } from './lib/data';
 import { controleerDataRepo, Dataopslag } from './lib/dataopslag';
 import { lokaleDatum } from './lib/datum';
 import { DATA_REPO, eigenaarUitCache, GithubFout, haalAlles, reposUitCache, rijenUitCache, type Cache } from './lib/github';
-import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarPcBestanden, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVoorstelStaat, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesPcBestanden, leesSchrijftoken, leesStaat, leesToken, leesVoorstelStaat, leesVormStaat, vergeetApparaat } from './lib/opslag';
+import { bewaarCache, bewaarEigenStaat, bewaarGedeeld, bewaarGroepsweergave, bewaarPcBestanden, bewaarSchrijftoken, bewaarStaat, bewaarToken, bewaarVoorstelStaat, bewaarVormStaat, leesCache, leesEigenStaat, leesGedeeld, leesGroepsweergave, leesPcBestanden, leesSchrijftoken, leesStaat, leesToken, leesVoorstelStaat, leesVormStaat, vergeetApparaat } from './lib/opslag';
 import { bestandLink, leesPcLink } from './lib/pcbestand';
 import { houdBij } from './ui/bijwerken';
 import { bijIngedrukt } from './ui/ingedrukt';
@@ -33,6 +33,7 @@ const beheerKnop = id<HTMLButtonElement>('beheren');
 const menuKnop = id<HTMLButtonElement>('menu');
 const gereedschap = id('gereedschap');
 const deelKnop = id<HTMLButtonElement>('delen');
+const indelingKnop = id<HTMLButtonElement>('indeling');
 const naarBord = id<HTMLButtonElement>('naar-bord');
 
 const VOORBEELD = '#voorbeeld';
@@ -65,6 +66,7 @@ let eigenStaat = leesEigenStaat();
 let eigenMelding: string | null = null;
 let eigenBezig = -1;
 let pcBestanden = leesPcBestanden();
+let groepsweergave = leesGroepsweergave();
 let proefBeelden = false;
 /** Menu en bijwerktijd staan pas in beeld als je de titel 3 seconden ingedrukt houdt, tot je dat nog eens doet of de app opnieuw opent. */
 let bediening = false;
@@ -279,7 +281,7 @@ function deelbaar(): Deelbaar[] {
     const app = v.links.find((l) => l.tekst.startsWith('Open')) ?? null, { accent: _, ...stijl } = v.stijl;
     return {
       id: v.id, naam: v.naam, stijl, url: app?.url ?? null, repo, film: repo && v.film ? (v.film.soort.startsWith('video/') ? 'webm' : 'svg') : null,
-      mee: null, beeld: repo || v.stijl.vorm === 'streepjes' ? null : v.beeld, aan: eerder ? eerder.includes(v.id) : !!(naam && openbaar.has(naam) && app),
+      mee: null, beeld: repo || v.stijl.vorm === 'streepjes' ? null : v.beeld, aan: eerder ? eerder.includes(v.id) || (!!v.groep && eerder.includes(v.groep.id)) : !!(naam && openbaar.has(naam) && app),
     };
   });
 }
@@ -298,6 +300,9 @@ function teken(): void {
   const a = acties();
   id('zoekvak').hidden = !projecten;
   deelKnop.hidden = voorbeeld || !projecten?.length;
+  const groepen = !!projecten?.some((p) => p.groep);
+  indelingKnop.hidden = !groepen;
+  indelingKnop.textContent = groepsweergave ? 'Normale indeling' : 'Groepen';
   ideeKnop.hidden = beheerKnop.hidden = a.opslaan === 'nee';
   ideeKnop.disabled = beheerKnop.disabled = a.opslaan === 'uit';
   vernieuwKnop.hidden = !voorbeeld && !token;
@@ -307,7 +312,7 @@ function teken(): void {
     : cache && toon ? `Bijgewerkt ${tijdstip(cache.opgehaaldOp)}` : '';
   tekenKop();
   tekenMelding();
-  if (projecten?.length) tekenBord({ doel: bord, vlakken: metVorm(projecten), zoek: zoekveld.value, vandaag: vandaag(), acties: a, details: toonDetails });
+  if (projecten?.length) tekenBord({ doel: bord, vlakken: metVorm(projecten), zoek: zoekveld.value, vandaag: vandaag(), acties: a, details: toonDetails, groepen: groepen && groepsweergave });
   else if (!token) { if (!bord.querySelector('.welkom')) tekenWelkom(bord, nieuwToken, () => { location.hash = VOORBEELD; }); }
   else {
     const p = document.createElement('p');
@@ -413,6 +418,7 @@ id('open-instellingen').addEventListener('click', () => openInstellingen(dialoog
   vormgeving: [vormMelding, eigenMelding].filter(Boolean).join(' ') || null, bewaarLees: nieuwToken, bewaarSchrijf: nieuwSchrijftoken, vergeet,
 }));
 deelKnop.addEventListener('click', () => openDelen(dialoog, vorm.titel ?? 'Mijn projecten', deelbaar(), bewaarGedeeld));
+indelingKnop.addEventListener('click', () => { bewaarGroepsweergave(groepsweergave = !groepsweergave); teken(); });
 naarBord.addEventListener('click', () => { location.hash = ''; });
 const eigenProject = () => { const d = leesData(); if (d) openEigenProject(dialoog, d, null, wijzig); };
 ideeKnop.addEventListener('click', () => openIdee(dialoog, wijzig, eigenProject));

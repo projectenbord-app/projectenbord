@@ -77,6 +77,11 @@ input, select {
 /* Raster */
 .raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .raster > section { display: contents; }
+/* Groepen: elk een blok, met daarin dezelfde vlakken. */
+.blokken { display: grid; gap: 16px; }
+.blok { min-width: 0; padding: 10px; border-radius: 34px; background: color-mix(in srgb, var(--inkt) 8%, var(--grond)); }
+.blok > h2 { padding: 8px 10px 14px; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.blok > .raster { gap: 10px; }
 .niets { grid-column: 1 / -1; padding: 24px 0; color: var(--zacht); }
 .smal2 { grid-column: span 2; }
 
@@ -201,6 +206,10 @@ input, select {
   .zoek { flex: 0 1 300px; min-width: 0; }
   .bijgewerkt { grid-column: 2; grid-row: 2; align-self: center; text-align: right; }
   .raster { gap: 20px; }
+  .blokken { gap: 28px; }
+  .blok { padding: 20px; border-radius: 52px; }
+  .blok > h2 { padding: 10px 16px 22px; font-size: 44px; }
+  .blok > .raster { gap: 16px; }
   .smal2 { grid-column: auto; }
   .midden2 { grid-column: span 2; }
   .vlak { --rond: 34px; --pad-v: 30px; --pad-h: 32px; --naam: 34px; --hoog: 300px; --zone: 160px; --knop-inzet: 18px; }
@@ -210,6 +219,11 @@ input, select {
   .regel { font-size: 18px; margin-top: 10px; }
   .eerste .telefoon, .tweede .telefoon { border-width: 7px; }
   .is-vullend .tekst { margin: calc(18px - var(--pad-v)) 0 0 calc(18px - var(--pad-h)); padding: 14px 18px; }
+}
+/* Te smal voor alles naast elkaar: het zoekveld krijgt een eigen regel. */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .gereedschap { flex-wrap: wrap; }
+  .zoek { flex: 1 0 100%; }
 }
 @media (min-width: 1101px) {
   :root { --marge: 48px; }

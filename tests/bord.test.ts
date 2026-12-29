@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maakBord, maakProjecten, past, pasKeuzeToe, projectVanRepo, type Project, type RepoGegevens } from '../src/lib/bord';
+import { maakBlokken, maakBord, maakProjecten, past, pasKeuzeToe, projectVanRepo, type Project, type RepoGegevens } from '../src/lib/bord';
 import { legeData } from '../src/lib/data';
 import { geleden, isDatum, resterend } from '../src/lib/datum';
 
@@ -90,12 +90,21 @@ describe('maakProjecten', () => {
     d.groepen['groep:2'] = { naam: 'Dubbel', repos: ['a'] };
     d.verborgen['d'] = { verborgen: true };
     d.projecten['eigen:1'] = { naam: 'Werkmap', status: 'bezig', laatstGewerkt: '2026-12-30', liveUrl: 'http://onveilig.nl' };
-    d.keuzes['groep:1'] = { keuze: 'pauzeren', op: '2026-12-25' };
+    d.keuzes['repo:b'] = { keuze: 'pauzeren', op: '2026-12-25' };
     const uit = maakProjecten(repos, d, '2026-12-31');
-    expect(namen(uit)).toEqual(['Samen', 'Werkmap']);
-    expect(uit[0]).toMatchObject({ status: 'pauze', keuze: 'pauzeren', volgendeStap: 'stap b', deadline: '2027-01-01', laatstGewerkt: '2026-12-20' });
-    expect(uit[0]!.links).toHaveLength(3);
-    expect(uit[1]!.links).toEqual([]);
+    expect(namen(uit)).toEqual(['a', 'b', 'c', 'Werkmap']);
+    expect(uit.map((p) => p.groep?.naam)).toEqual(['Samen', 'Samen', 'Samen', undefined]);
+    expect(uit[1]).toMatchObject({ id: 'repo:b', status: 'pauze', keuze: 'pauzeren', volgendeStap: 'stap b' });
+    expect(uit[3]!.links).toEqual([]);
+  });
+  it('zet groepen in blokken: urgentste eerst, de rest achteraan', () => {
+    const d = legeData();
+    d.groepen['groep:1'] = { naam: 'Rustig', repos: ['a', 'd'] };
+    d.groepen['groep:2'] = { naam: 'Druk', repos: ['b', 'c'] };
+    d.groepen['groep:3'] = { naam: 'Leeg', repos: ['bestaat-niet'] };
+    d.projecten['eigen:1'] = { naam: 'Werkmap', status: 'bezig', laatstGewerkt: '2026-12-30' };
+    const blokken = maakBlokken(maakProjecten(repos, d, '2026-12-31'));
+    expect(blokken.map((b) => [b.naam, namen(b.leden)])).toEqual([['Druk', ['c', 'b']], ['Rustig', ['d', 'a']], ['Overig', ['Werkmap']]]);
   });
   it('toont alles als er geen projects.json is', () => {
     expect(namen(maakProjecten(repos, legeData(), '2026-12-31'))).toEqual(['a', 'b', 'c', 'd']);

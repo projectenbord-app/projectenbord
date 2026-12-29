@@ -36,6 +36,7 @@ export function voorbeeldData(nu = new Date()): Data {
   const d = legeData();
   d.projecten['eigen:kasboek'] = { naam: 'Kasboek', omschrijving: 'Excel-werkmap voor het buurtfeest.', status: 'bezig', laatstGewerkt: dag(-8), resultaat: 'Alle bonnen staan erin.', volgendeStap: 'Totalen per week controleren.' };
   d.projecten['eigen:egel'] = { naam: 'Egelteller', omschrijving: 'Bijhouden welke egel ’s nachts langskomt.', status: 'idee', laatstGewerkt: dag(-3) };
+  d.groepen['groep:buiten'] = { naam: 'Buiten', repos: ['moestuinplanner', 'fietsroutes', 'weerstation', 'zonnewijzer', 'vogelgeluiden'] };
   d.groepen['groep:quiz'] = { naam: 'Quiz', repos: ['quizavond', 'spellenkast'] };
   d.keuzes['voorstel:repo:buurtbieb:wachtrij'] = { keuze: 'bezig', op: dag(-9) };
   d.keuzes['voorstel:repo:zonnewijzer:zomertijd'] = { keuze: 'niets', op: dag(0) };

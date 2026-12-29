@@ -18,6 +18,7 @@ try { localStorage.removeItem(`${VOOR}eigen:1`); } catch { /* geen opslag */ }
 const VOORSTELLEN = `${VOOR}voorstellen:1`;
 const PCBESTANDEN = `${VOOR}pc:1`;
 const GEDEELD = `${VOOR}gedeeld:1`;
+const INDELING = `${VOOR}indeling:1`;
 
 const lees = (k: string): string | null => {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -85,6 +86,12 @@ export function leesGedeeld(): string[] | null {
 }
 export function bewaarGedeeld(ids: string[]): void {
   try { localStorage.setItem(GEDEELD, JSON.stringify(ids)); } catch { /* niet erg: volgende keer opnieuw kiezen */ }
+}
+
+/** Groepen bij elkaar, of de normale indeling. Wie groepen heeft gemaakt, ziet ze tot je wisselt. */
+export const leesGroepsweergave = () => lees(INDELING) !== 'normaal';
+export function bewaarGroepsweergave(aan: boolean): void {
+  try { localStorage.setItem(INDELING, aan ? 'groepen' : 'normaal'); } catch { /* dan alleen deze keer */ }
 }
 
 /** Projecten waarvan deze pc het bestand kan openen. */

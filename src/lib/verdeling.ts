@@ -21,6 +21,12 @@ export function vierBreed(n: number): number[] {
   return [...herhaal(n - rest, 3), ...drieBreed(rest)];
 }
 
+/** Eén groep: elke rij vol, zonder grotere eerste plek. */
+export const verdeelBlok = (n: number): Breedte[] => drieBreed(n).map((pc, i) => {
+  const b = i === n - 1 && n % 2 === 1 ? 2 : 1;
+  return { pc, midden: b, smal: b };
+});
+
 export interface Aantallen { nu: number; ookBezig: number; zonderStatus: number; pauze: number; ideeen: number; klaar: number }
 
 /** Verdeelt alle vlakken, in de volgorde van het scherm, over rijen zonder gaten. */

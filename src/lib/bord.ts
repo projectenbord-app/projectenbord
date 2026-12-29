@@ -17,7 +17,9 @@ export interface Project {
   volgendeStap: string | null;
   wachtOp: string | null;
   problemen: string[];
-  soort: 'github' | 'groep' | 'eigen';
+  soort: 'github' | 'eigen';
+  /** De groep waar het project bij hoort. */
+  groep?: { id: string; naam: string };
   /** De gemaakte keuze die nu voorgaat op de status. */
   keuze: 'pauzeren' | 'stoppen' | null;
   /** Lang niet aan gewerkt: vraag "Doorgaan, pauzeren of stoppen?". */
@@ -88,22 +90,6 @@ function eigenProject(id: string, i: Item): Project {
   };
 }
 
-const VOLGORDE: (Status | null)[] = ['bezig', 'pauze', 'idee', 'klaar', null];
-
-/** Eén project uit meerdere repositories: de actiefste status telt, de tekst komt uit de laatst bewerkte daarvan. */
-export function maakGroep(id: string, naam: string, leden: Project[]): Project {
-  const status = VOLGORDE.find((s) => leden.some((p) => p.status === s)) ?? null;
-  const metStatus = leden.filter((p) => p.status === status).sort(opRecent);
-  const kop = metStatus[0]!;
-  return {
-    ...kop, id, naam, soort: 'groep',
-    deadline: metStatus.map((p) => p.deadline).filter((d) => d !== null).sort()[0] ?? null,
-    laatstGewerkt: leden.map((p) => p.laatstGewerkt).sort().at(-1)!,
-    links: leden.flatMap((p) => p.links.map((l) => ({ ...l, tekst: `${l.tekst} ${p.naam}` }))),
-    problemen: leden.flatMap((p) => p.problemen.map((t) => `${p.naam}: ${t}`)),
-  };
-}
-
 export const DAGEN_STIL = 30;
 
 /** Pauzeren en stoppen gaan voor op de status, totdat er na die keuze weer is gewerkt. */
@@ -125,8 +111,8 @@ export function maakProjecten(repos: RepoGegevens[], data: Data, vandaag: string
     const repoNamen = Array.isArray(g['repos']) ? g['repos'] : [];
     const leden = [...new Set(repoNamen)].map((n) => los.get(n)).filter((p) => p !== undefined);
     if (!leden.length) continue;
-    for (const n of repoNamen) los.delete(n);
-    uit.push(maakGroep(id, tekst(g, 'naam') ?? leden[0]!.naam, leden));
+    const groep = { id, naam: tekst(g, 'naam') ?? leden[0]!.naam };
+    for (const p of leden) { los.delete(p.naam); uit.push({ ...p, groep }); } // een project zit in hoogstens één groep
   }
   uit.push(...los.values());
   for (const [id, i] of Object.entries(data.projecten)) uit.push(eigenProject(id, i));
@@ -154,6 +140,20 @@ export function maakBord<P extends Project>(projecten: P[]): Bord<P> {
     ideeen: met('idee').sort(opRecent),
     klaar: met('klaar').sort(opRecent),
   };
+}
+
+export interface Blok<P extends Project = Project> { id: string; naam: string; leden: P[] }
+
+/** Zet bij elkaar wat bij elkaar hoort, in de volgorde van het bord. De groep met het urgentste project staat voorop, de rest achteraan. */
+export function maakBlokken<P extends Project>(projecten: P[]): Blok<P>[] {
+  const blokken = new Map<string, Blok<P>>(), rest: Blok<P> = { id: '', naam: 'Overig', leden: [] };
+  for (const p of (Object.values(maakBord(projecten)) as P[][]).flat()) {
+    if (!p.groep) { rest.leden.push(p); continue; }
+    const blok = blokken.get(p.groep.id) ?? { ...p.groep, leden: [] };
+    blok.leden.push(p);
+    blokken.set(blok.id, blok);
+  }
+  return [...blokken.values(), ...(rest.leden.length ? [rest] : [])];
 }
 
 const plat = (t: string) => t.normalize('NFD').replace(/[\p{M}'’‘]/gu, '').toLowerCase();

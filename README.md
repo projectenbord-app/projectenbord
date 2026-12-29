@@ -30,7 +30,7 @@ Een project zonder GitHub voeg je toe via **Beheren → Project toevoegen**.
 
 ## Oppakken in Claude Code
 
-Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. Op je telefoon opent de Claude-app, als die er staat; bij een groep met meer repositories en op de pc is het de browser. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
+Open de details van een project met de ronde knop. Staat er een volgende stap of iets waarop gewacht wordt, dan open je daar Claude Code met een ingevulde prompt en de juiste repository. Je leest de prompt na en verstuurt hem zelf. Op je telefoon opent de Claude-app, als die er staat; op de pc, en voor nieuwe voorstellen, is het de browser. De tekst gaat via het adres van de link naar claude.ai; zet daarom niets vertrouwelijks in `STATUS.md`.
 
 ## Voorstel in een envelop
 
@@ -136,7 +136,7 @@ Zonder instellingen krijgt elk project een vaste kleur en een grote letter. Zelf
 
 **Beweging bij aanwijzen.** Staat er naast `bord.webp` ook een `bord.webm` (filmpje zonder geluid, hoogstens 4 MB) of `bord.svg` (bewegende tekening, hoogstens 100 kB), dan speelt die als je het vlak aanwijst of op je telefoon aanraakt. Laat het eerste beeld gelijk zijn aan `bord.webp`, dan zie je geen sprong. Is een `bord.svg` bij de vorm `icoon` hoger dan breed, dan valt het onderste deel door tot de onderrand van het vlak. Bij `streepjes` loopt er vanzelf een rode scanlijn over. Heeft je apparaat **minder beweging** aan staan, dan blijft alles stil.
 
-- De sleutel is `repo:` met de naam van de repository. Voor een eigen project of groep staat de sleutel (`eigen:…` of `groep:…`) in `projects.json`.
+- De sleutel is `repo:` met de naam van de repository. Voor een eigen project staat de sleutel (`eigen:…`) in `projects.json`.
 - `vorm` is `telefoon`, `venster`, `icoon`, `vullend` of `streepjes`. Bij `streepjes` is geen beeld nodig.
 - Alles behalve `versie` mag weg. Kleuren hebben de vorm `#rrggbb`. Is de tekst slecht leesbaar op de achtergrond, dan kiest het bord zelf zwart of wit.
 - `accent` kleurt het grote aantal dagen tot de deadline.
@@ -168,7 +168,7 @@ Wacht op: niets
 - **Nu** toont maximaal drie projecten met status `bezig`: dichtstbijzijnde deadline eerst, daarna laatst gewerkt. De eerste is de grootste tegel, de tweede de op één na grootste. Daarna volgen Ook bezig, Status ontbreekt, Pauze, Ideeën en Klaar.
 - Tik op een vlak om de live app te openen, of de details als die er niet is. De knop met drie puntjes opent altijd de details.
 - Na 30 dagen zonder werk vraagt het bord bij `bezig`: doorgaan, pauzeren of stoppen? Pauzeren en stoppen gaan voor op `STATUS.md`, totdat `laatst_gewerkt` later is dan de dag van je keuze. Doorgaan verbergt de vraag 30 dagen.
-- In een groep telt de actiefste status. De tekst komt uit de laatst bewerkte repository met die status.
+- **Groepen** zet bij elkaar wat bij elkaar hoort: elke groep is een blok waarin elk project zijn eigen vlak houdt. De groep met het urgentste project staat bovenaan, projecten zonder groep staan onderaan bij Overig. Met de knop **Normale indeling** of **Groepen** in het menu wissel je; elk apparaat onthoudt zijn eigen keuze. Groepen maak je bij **Beheren**.
 - Wijzigen twee apparaten iets verschillends, dan voegt het bord dat samen. Is hetzelfde veld gewijzigd, dan kies jij.
 
 ## Publiceren

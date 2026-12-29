@@ -1,8 +1,8 @@
-import { MAX_NU, maakBord, past, type Project } from '../lib/bord';
+import { MAX_NU, maakBlokken, maakBord, past, type Project } from '../lib/bord';
 import { claudeLinks } from '../lib/claude';
 import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
-import { verdeel, type Breedte } from '../lib/verdeling';
+import { verdeel, verdeelBlok, type Breedte } from '../lib/verdeling';
 import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { laatLeven } from './beweging';
 import { el, knop } from './dom';
@@ -80,6 +80,8 @@ function maakBeeld(p: Vlak): HTMLElement {
 
 export interface TekenOpties {
   doel: HTMLElement; vlakken: Vlak[]; zoek: string; vandaag: string; acties: Acties; details(p: Vlak): void;
+  /** Per groep een blok, in plaats van alles op status. */
+  groepen?: boolean;
 }
 
 function maakVlak(p: Vlak, b: Breedte, plek: 'eerste' | 'tweede' | 'gewoon', o: TekenOpties): HTMLElement {
@@ -147,8 +149,15 @@ function teken(o: TekenOpties): void {
     o.doel.replaceChildren(el('p', { class: 'leeg-bord' }, `Geen project gevonden voor “${o.zoek.trim()}”.`));
     return;
   }
-  const heel = maakBord(o.vlakken);
   const f = (l: Vlak[]) => l.filter((p) => past(p, o.zoek));
+  if (o.groepen) {
+    o.doel.replaceChildren(el('div', { class: 'blokken' }, ...maakBlokken(o.vlakken).map((b) => ({ ...b, leden: f(b.leden) })).filter((b) => b.leden.length > 0).map((b) => {
+      const breedtes = verdeelBlok(b.leden.length);
+      return el('section', { class: 'blok' }, el('h2', {}, b.naam), el('div', { class: 'raster' }, ...b.leden.map((p, i) => maakVlak(p, breedtes[i]!, 'gewoon', o))));
+    })));
+    return;
+  }
+  const heel = maakBord(o.vlakken);
   // Een gedeeld bord houdt de volgorde van de afzender en kent geen statussen.
   const kijk = o.vlakken.length > 0 && o.vlakken.every((p) => p.kijk);
   const groepen: [string, Vlak[]][] = kijk ? [['Projecten', o.vlakken.slice(0, MAX_NU)], ['Meer projecten', o.vlakken.slice(MAX_NU)], ['', []], ['', []], ['', []], ['', []]] : [
