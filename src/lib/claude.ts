@@ -39,19 +39,26 @@ export function appLink(url: string, systeem: Systeem): string | null {
   return null;
 }
 
-/** Opent een gewone chat die van een voorstel een uitgebreide prompt voor Claude Code maakt. De chat kan niet bij de code. */
-export function voorstelLink(p: Project, v: Voorstel, uitleg?: string): string {
+/**
+ * Opent een gewone chat die een uitgebreide prompt voor Claude Code schrijft. De chat kan niet bij de code.
+ * `doel` maakt de zin "Schrijf een prompt voor Claude Code om …" af; `werk` zijn de afspraken voor deze opdracht.
+ */
+function chatLink(p: Project, uitleg: string | undefined, doel: string, extra: string[], werk: string): string {
   const repos = reposVan(p), over = uitleg ?? p.omschrijving;
   const stand = ([['Laatste resultaat', p.resultaat], ['Volgende stap', p.volgendeStap], ['Wacht op', p.wachtOp]] as const).flatMap(([kop, t]) => (heeftInhoud(t) ? [`${kop}: ${eenRegel(t)}`] : []));
   return `${CHAT}?q=${encodeURIComponent([
-    `Schrijf een prompt voor Claude Code om dit voorstel uit te werken voor mijn project ${eenRegel(p.naam)}: ${v.titel}. ${v.idee}`,
-    `Waarom het past: ${v.waarom}\nWat het moet opleveren: ${v.oplevert}`,
+    `Schrijf een prompt voor Claude Code om ${doel}`, ...extra,
     [`Over het project:${over ? ` ${eenRegel(over)}` : ''}`, repos.length ? `Repository: ${repos.join(', ')}` : 'Het staat niet op GitHub.', ...stand].join('\n'),
-    'Maak de prompt uitgebreid en concreet: het doel, wat er wel en niet bij hoort, hoe het voor de gebruiker werkt, randgevallen, hoe het getest wordt en wanneer het klaar is. Je kunt de code niet zien. Verzin dus geen bestanden of techniek, maar laat Claude Code dat eerst zelf uitzoeken.',
-    `Zet deze afspraken er ook in: ${repos.length ? 'lees eerst CLAUDE.md en STATUS.md' : 'vraag eerst om de bestanden die nodig zijn'}, controleer of het nog niet bestaat en past bij hoe het project er nu voor staat, vertel eerst kort het plan, test het resultaat, zet niets online zonder mijn akkoord${repos.length ? ' en werk STATUS.md bij' : ''}.`,
+    'Maak de prompt uitgebreid en concreet: het doel, wat er wel en niet bij hoort, hoe het voor de gebruiker werkt, randgevallen, hoe het getest wordt en wanneer het klaar is. Laat weg wat hier niet past. Je kunt de code niet zien. Verzin dus geen bestanden of techniek, maar laat Claude Code dat eerst zelf uitzoeken.',
+    `Zet deze afspraken er ook in: ${repos.length ? 'lees eerst CLAUDE.md en STATUS.md' : 'vraag eerst om de bestanden die nodig zijn'}, ${werk}, zet niets online zonder mijn akkoord${repos.length ? ' en werk STATUS.md bij als er iets is veranderd' : ''}.`,
     'Schrijf in het Nederlands en geef alleen de prompt, in één codeblok, zodat ik hem in één keer kan kopiëren.',
   ].join('\n\n'))}`;
 }
+
+export const voorstelLink = (p: Project, v: Voorstel, uitleg?: string): string => chatLink(p, uitleg,
+  `dit voorstel uit te werken voor mijn project ${eenRegel(p.naam)}: ${v.titel}. ${v.idee}`,
+  [`Waarom het past: ${v.waarom}\nWat het moet opleveren: ${v.oplevert}`],
+  'controleer of het nog niet bestaat en past bij hoe het project er nu voor staat, vertel eerst kort het plan, test het resultaat');
 
 /** Opent Claude Code met het project gekozen en een leeg veld, om de prompt uit de chat in te plakken. */
 export function leegLink(p: Project): string {
@@ -67,19 +74,16 @@ export const aanvulLink = (p: Project, dataRepo: string, gehad: string[]): strin
   ...(gehad.length ? [`Deze heb ik al gehad, dus kom daar niet mee terug: ${gehad.join('; ')}.`] : []),
 ]);
 
-/** Links die een nieuwe sessie in Claude Code openen met de prompt al ingevuld. Versturen doe je daar zelf. */
-export function claudeLinks(p: Project): { stap: string | null; wacht: string | null } {
-  const repos = reposVan(p);
+/** Links voor de volgende stap en voor waar het project op wacht. Ook hier schrijft een gewone chat eerst de prompt. */
+export function claudeLinks(p: Project, uitleg?: string): { stap: string | null; wacht: string | null } {
   const wachtOp = heeftInhoud(p.wachtOp) ? eenRegel(p.wachtOp) : null;
   return {
-    stap: heeftInhoud(p.volgendeStap) ? link(p, repos, [
-      `De volgende stap is: ${eenRegel(p.volgendeStap)}`,
-      ...(wachtOp ? [`Let op, het project wacht nog op: ${wachtOp}. Houdt dat deze stap tegen, zeg dat dan eerst.`] : []),
-      'Controleer of deze stap nog klopt met hoe het project er nu voor staat. Voer hem daarna uit en test het resultaat.',
-    ]) : null,
-    wacht: wachtOp ? link(p, repos, [
-      `Het project wacht op: ${wachtOp}`,
-      'Zoek uit wat hiervoor nodig is en wat jij alvast kunt voorbereiden. Vertel me kort wat ik zelf moet doen of beslissen, en verander nog niets.',
-    ]) : null,
+    stap: heeftInhoud(p.volgendeStap) ? chatLink(p, uitleg,
+      `de volgende stap uit te voeren voor mijn project ${eenRegel(p.naam)}: ${eenRegel(p.volgendeStap)}`,
+      wachtOp ? [`Let op, het project wacht nog op: ${wachtOp}. Laat Claude Code het eerst zeggen als dat deze stap tegenhoudt.`] : [],
+      'controleer of deze stap nog klopt met hoe het project er nu voor staat, vertel eerst kort het plan, test het resultaat') : null,
+    wacht: wachtOp ? chatLink(p, uitleg,
+      `verder te komen met iets waar mijn project ${eenRegel(p.naam)} op wacht: ${wachtOp}`, [],
+      'zoek uit wat hiervoor nodig is en wat je alvast kunt voorbereiden, vertel me kort wat ik zelf moet doen of beslissen, verander nog niets') : null,
   };
 }

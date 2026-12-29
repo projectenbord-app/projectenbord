@@ -1,5 +1,5 @@
 import { inBlokken, MAX_NU, maakBlokken, maakBord, past, type Project } from '../lib/bord';
-import { claudeLinks } from '../lib/claude';
+import { claudeLinks, leegLink } from '../lib/claude';
 import { dagenTussen, geleden, leesbaar, resterend } from '../lib/datum';
 import { heeftInhoud, veiligeUrl } from '../lib/status';
 import { verdeel, verdeelBlok, type Breedte } from '../lib/verdeling';
@@ -7,7 +7,7 @@ import { kleurenVoor, type Vorm } from '../lib/vormgeving';
 import { laatLeven } from './beweging';
 import { el, knop } from './dom';
 import { maakEnvelop, type EnvelopActies } from './envelop';
-import { claudeHint, naarClaude } from './naarclaude';
+import { naarClaude, promptHint } from './naarclaude';
 
 export interface Acties {
   /** nee: alleen-lezen. uit: nu even niet, bijvoorbeeld offline. */
@@ -189,7 +189,7 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
     const url = veiligeUrl(l.url);
     return url && el('a', { class: 'knop', href: url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst);
   });
-  const claude = claudeLinks(p);
+  const claude = claudeLinks(p, p.stijl.uitleg);
   const knoppen = a.opslaan === 'nee' ? [] : [
     ...(p.vraag ? vraagKnoppen(p, a, sluit) : []),
     p.keuze && actie(a, p.keuze === 'stoppen' ? 'Toch doorgaan' : 'Weer oppakken', p, () => { a.herstel(p); sluit(); }),
@@ -213,9 +213,9 @@ export function openDetails(dialoog: HTMLDialogElement, p: Vlak, vandaag: string
       ...rij('Deadline', p.deadline && `${leesbaar(p.deadline, vandaag)}${p.status === 'klaar' ? '' : `, ${resterend(p.deadline, vandaag)}`}`),
       ...rij('Laatst gewerkt', `${hoofdletter(geleden(p.laatstGewerkt, vandaag))} (${leesbaar(p.laatstGewerkt, vandaag)})`)),
     (claude.stap || claude.wacht) && el('div', { class: 'claude' },
-      el('h3', {}, 'Oppakken in Claude Code'),
+      el('h3', {}, 'Oppakken met Claude'),
       el('div', { class: 'naast' }, claude.stap && naarClaude('Volgende stap', claude.stap), claude.wacht && naarClaude('Wacht op', claude.wacht)),
-      claudeHint((claude.stap ?? claude.wacht)!)),
+      promptHint(leegLink(p), (claude.stap ?? claude.wacht)!, claude.stap && claude.wacht)),
     post,
     knoppen.some(Boolean) && el('div', { class: 'naast' }, ...knoppen),
     el('div', { class: 'naast onder' }, p.bestand && el('a', { class: 'knop', href: p.bestand }, 'Open bestand'), ...links, knop('Sluiten', sluit))));

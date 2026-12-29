@@ -50,7 +50,7 @@ export function maakEnvelop(p: Project, vandaag: string, a: EnvelopActies, uitle
       el('h4', {}, 'Waarom het past'), el('p', {}, v.waarom),
       el('h4', {}, 'Wat het oplevert'), el('p', {}, v.oplevert)),
     el('div', { class: 'naast' }, verder, bezig && kies('Klaar', v, 'klaar'), kies(bezig ? 'Toch niets voor mij' : 'Niets voor mij', v, 'niets')),
-    promptHint(url, leegLink(p))];
+    promptHint(leegLink(p), url)];
   }
 
   function teken(focus: boolean): void {
